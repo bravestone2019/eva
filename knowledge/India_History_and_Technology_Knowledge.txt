@@ -1,0 +1,211 @@
+INDIA — HISTORY, SOCIETY, GOVERNMENT, ECONOMY, AND TECHNOLOGY
+Knowledge file for EVA Retrieval-Augmented Generation (RAG) and Natural Language Inference (NLI)
+
+Knowledge-file note
+This is a broad educational overview, not an exhaustive encyclopedia entry. Historical period dates are approximate where scholars use different boundaries. Government programmes, statistics, office holders, and technology projects can change. Current technology notes in this file were reviewed on 29 October 2026; check the linked official sources for later updates. Sources are listed at the end using IDs such as [S1].
+
+1. INDIA AT A GLANCE
+
+India, officially the Republic of India, is a country in South Asia. Its capital is New Delhi. It is a federal parliamentary democratic republic governed under the Constitution of India. The Constitution was adopted on 26 November 1949 and came into force on 26 January 1950. India’s national territory includes states and Union Territories; administrative boundaries and official counts should be checked against current government sources. [S1, S2]
+
+India has great regional diversity in language, religion, climate, food, architecture, music, literature, and customs. Hindi and English are used for Union government purposes under constitutional and statutory provisions, while states use additional official languages. The Constitution’s Eighth Schedule lists 22 languages. India has no constitutionally designated “national language”; the terms official language and national language should not be treated as interchangeable. [S2, S3]
+
+India is a large country with the Himalaya mountain system in the north, the Indo-Gangetic plains, the Thar Desert in the northwest, the Deccan Plateau in the south, and long coastlines along the Arabian Sea and Bay of Bengal. The Andaman and Nicobar Islands lie in the Bay of Bengal; Lakshadweep lies in the Arabian Sea. The monsoon strongly influences agriculture, water availability, and seasonal weather. India shares land borders with Pakistan, China, Nepal, Bhutan, Bangladesh, and Myanmar; maritime boundaries and geopolitical disputes require careful, current sourcing.
+
+2. GEOGRAPHY, CLIMATE, AND ENVIRONMENT
+
+India’s geography includes mountains, river basins, plains, deserts, plateaus, forests, wetlands, islands, and coastal ecosystems. Major river systems include the Ganga, Brahmaputra, and Indus systems in the north and northwest, and the Godavari, Krishna, Narmada, Tapi, and Kaveri systems across central and southern regions. Rivers support drinking water, irrigation, industry, transport, and cultural practices, while also creating risks such as seasonal floods.
+
+The southwest monsoon, usually active from around June through September, is a major source of rainfall in much of India. Rainfall timing and amount vary considerably by region and year. Other climate influences include the northeast monsoon over parts of southeastern India, western disturbances in northern India, tropical cyclones, and Himalayan snowfall.
+
+Environmental issues include air pollution, water stress, land degradation, biodiversity loss, waste management, heat waves, floods, and climate-change impacts. Risks differ by state and locality. India’s environmental policy includes conservation, pollution control, climate adaptation, and expansion of renewable energy, but implementation and outcomes vary and should be evaluated using current data.
+
+3. HISTORICAL OVERVIEW
+
+3.1 Prehistory and the Indus or Harappan Civilization
+
+Archaeological evidence shows long histories of human settlement in the Indian subcontinent. The Indus or Harappan civilization developed as a large urban civilization, with major mature-phase cities commonly dated to approximately 2600–1900 BCE. Important sites include Harappa and Mohenjo-daro, now in Pakistan, and sites such as Dholavira and Lothal in present-day India. Harappan settlements are known for planned streets, drainage systems, standardized weights, craft production, and long-distance trade. The Indus script has not been conclusively deciphered, so claims about its language and political organization remain uncertain. [S4]
+
+3.2 Vedic Period and Early States
+
+After the decline of major Harappan urban centres, new societies and political formations developed across the subcontinent. Vedic texts were composed over a long period, and their social and religious traditions influenced later South Asian history. By the first millennium BCE, numerous states and republic-like political communities existed. The kingdoms and urban centres of the mahajanapada period were associated with economic change, expanding trade, and new philosophical and religious movements.
+
+Buddhism and Jainism emerged in ancient India during the first millennium BCE. Both developed traditions that questioned aspects of ritual authority and emphasized ethical conduct and liberation, though their doctrines and institutions differ. Hindu traditions also developed over many centuries and include diverse schools, practices, texts, and regional traditions. These religions should not be described as a single uniform belief system.
+
+3.3 Maurya and Gupta Periods
+
+The Mauryan Empire (approximately fourth to second centuries BCE) was one of the first large empires to govern much of the subcontinent. Emperor Ashoka, who ruled in the third century BCE, is associated with inscriptions, imperial administration, and support for Buddhist institutions after the Kalinga war. The empire’s extent and administration changed over time and did not cover every region of modern India in the same way.
+
+The Gupta period (approximately fourth to sixth centuries CE) is associated with developments in Sanskrit literature, mathematics, astronomy, art, and political history. The idea of a single “Golden Age” can oversimplify a diverse period: benefits, political control, and cultural change varied across regions and social groups. Regional kingdoms and scholarly communities continued to shape the subcontinent beyond the Gupta period.
+
+3.4 Regional Kingdoms and Medieval Periods
+
+Between the early medieval period and the early modern period, many regional states and networks shaped the subcontinent. Examples include the Pallava, Chola, Chalukya, Pala, Rashtrakuta, Rajput, and other dynasties and polities. The Chola state and its neighbours participated in Indian Ocean trade and maritime exchange. No single dynasty ruled all of the present-day territory of India continuously.
+
+The Delhi Sultanates governed parts of northern India between the thirteenth and sixteenth centuries. Their political, cultural, and economic histories included interaction among communities and regions. The Mughal Empire, founded in the sixteenth century, became a major power across large parts of South Asia, especially under rulers such as Akbar, Jahangir, Shah Jahan, and Aurangzeb. Mughal influence, territorial reach, and administrative arrangements varied over time. Regional powers, including the Marathas, Sikhs, Mysore, and numerous other states, were also important.
+
+3.5 European Trading Companies and British Rule
+
+European trading companies established coastal bases from the sixteenth century onward. The English East India Company expanded its political and military power during the eighteenth century as Mughal authority weakened and regional conflicts changed the balance of power. The uprising of 1857 was a major challenge to Company rule. In 1858, governance was transferred to the British Crown, beginning direct British colonial administration.
+
+Colonial rule transformed administration, law, land revenue systems, transport, education, and trade, often to serve imperial priorities. It also generated new forms of political organization and anti-colonial resistance. The independence movement included many leaders, ideologies, organizations, and forms of protest, including mass nonviolent campaigns, revolutionary activity, labour and peasant movements, and constitutional politics.
+
+3.6 Independence, Partition, and the Republic
+
+British rule ended in 1947, when British India was partitioned into India and Pakistan. Partition caused mass displacement, violence, and lasting social and political consequences. The Constituent Assembly adopted the Constitution on 26 November 1949. It came into effect on 26 January 1950, and India became a republic. [S2]
+
+After independence, India built parliamentary institutions, expanded public education and infrastructure, reorganized state boundaries, and pursued economic development through a mixed economy. The 1991 economic reforms liberalized important parts of the economy and increased integration with global trade and investment. India’s subsequent development has been uneven across regions and communities; national averages can hide substantial differences in income, health, education, and access to services.
+
+4. GOVERNMENT AND CONSTITUTION
+
+The Constitution is India’s supreme legal framework. It establishes institutions of government, distributes powers between the Union and states, sets out fundamental rights and duties, and provides principles for public policy. The Constitution describes India as a sovereign, socialist, secular, democratic republic. These terms should be interpreted in the context of the full constitutional text and its amendments. [S2]
+
+India follows a parliamentary system. The President is the constitutional head of the Union. The Prime Minister and Council of Ministers exercise executive authority and are responsible to the elected Lok Sabha. Parliament consists of the President, Lok Sabha, and Rajya Sabha. The Supreme Court is the highest court in the national judicial system. States have elected governments and legislatures; Union Territories are administered under constitutional arrangements that differ by territory. Local governments include panchayats in rural areas and municipalities in urban areas.
+
+India is federal in structure, but the Constitution assigns different powers to the Union, states, and concurrent spheres. The exact division of responsibility depends on the subject and relevant law. Elections, political parties, courts, legislatures, public administration, and civil society all contribute to the operation of democratic institutions.
+
+5. PEOPLE, LANGUAGES, RELIGIONS, AND CULTURE
+
+India is socially and linguistically diverse. The 22 languages in the Constitution’s Eighth Schedule are not the only languages spoken in India. Hundreds of languages and dialects are used across the country. Language use varies by household, education, region, workplace, and government context. Hindi is widely spoken but is not the first language of all Indians.
+
+Religious communities in India include Hindus, Muslims, Christians, Sikhs, Buddhists, Jains, Zoroastrians, Jews, Indigenous and tribal religious communities, and people with other or no religious affiliation. The Constitution protects freedom of religion subject to its provisions. India’s regional histories include both cultural exchange and conflict; avoid presenting any community as culturally or politically uniform.
+
+Indian cultural expression includes classical and folk music, dance, theatre, cinema, literature, architecture, crafts, festivals, foodways, and oral traditions. Examples of classical dance traditions include Bharatanatyam, Kathak, Kathakali, Kuchipudi, Manipuri, Mohiniyattam, Odissi, and Sattriya. Musical traditions include Hindustani and Carnatic classical systems as well as extensive folk and popular forms. These categories contain internal variation and continue to evolve.
+
+Indian cuisine varies by region, religion, ecology, history, and household practice. Ingredients and cooking styles reflect local crops, trade, migration, climate, and cultural exchange. It is inaccurate to describe one dish or diet as representative of all India.
+
+6. ECONOMY AND DEVELOPMENT
+
+India has a mixed economy that includes agriculture, manufacturing, services, public enterprises, private businesses, and a large informal sector. Major activities include farming, food processing, textiles, construction, transport, retail, financial services, information technology, pharmaceuticals, automotive manufacturing, telecommunications, and energy.
+
+Agriculture remains important for livelihoods, food supply, and rural economies. Major crops include rice, wheat, pulses, millets, sugarcane, cotton, oilseeds, tea, and spices, with production patterns varying by state and season. Agriculture faces challenges related to water use, weather variability, landholding size, market access, storage, and farm income.
+
+India’s services sector includes software and IT-enabled services, finance, telecommunications, education, health, tourism, logistics, and professional services. Manufacturing policy focuses on sectors such as electronics, pharmaceuticals, automobiles, textiles, defence, renewable energy equipment, and semiconductors. Micro, small, and medium enterprises are important for employment and supply chains.
+
+Development challenges include employment quality, income inequality, urban infrastructure, access to health and education, nutrition, gender inequality, informal work, and regional disparities. Economic comparisons should identify the year, measure, and source used. GDP, GDP per capita, purchasing-power-parity estimates, employment, and household income measure different things and should not be interchanged.
+
+7. TECHNOLOGY AND INNOVATION IN INDIA
+
+7.1 Information Technology and Software Services
+
+India has a substantial information-technology and software-services sector. Indian firms and engineers work in software development, IT services, business-process services, cloud computing, cybersecurity, enterprise technology, and research and development. Technology firms are concentrated in major hubs including Bengaluru, Hyderabad, Chennai, Pune, Mumbai, Delhi NCR, and other cities, while technology activity also exists in smaller centres. The industry includes large multinational companies, Indian firms, startups, public research organizations, and universities.
+
+7.2 Digital Public Infrastructure and Digital Payments
+
+India’s digital public infrastructure includes systems for digital identity, payments, document access, and service delivery. Aadhaar is a biometric and demographic identity system administered by the Unique Identification Authority of India (UIDAI). Aadhaar is an identity number and authentication infrastructure; it is not citizenship proof and should not be represented as a complete record of a person’s life. UIDAI reported approximately 1.418 billion cumulative Aadhaar generations by March 2025; this is a count of generated IDs, not necessarily a count of unique current residents or active users. [S5]
+
+The Unified Payments Interface (UPI), operated by the National Payments Corporation of India (NPCI), enables instant bank-to-bank payments through supported applications and identifiers. UPI is used for person-to-person and merchant transactions. NPCI’s monthly statistics report approximately 24.51 billion transactions in August 2026, valued at about ₹29.82 lakh crore; figures are periodically updated and may be revised. This measure describes transaction volume and value, not the number of distinct people using UPI. [S6]
+
+India’s digital public infrastructure can support access to services and payments, but it also raises questions about privacy, consent, data security, exclusion, connectivity, accessibility, and grievance redress. Digital access is not uniform across regions, incomes, genders, ages, and abilities.
+
+7.3 Artificial Intelligence and Data Science
+
+Artificial intelligence is used in India across software services, agriculture, health, finance, language technology, education, governance, manufacturing, and research. India’s AI ecosystem includes universities, public research institutions, startups, large companies, and government programmes. AI adoption is constrained by access to quality data, compute resources, skilled workers, language coverage, privacy, bias, reliability, and energy requirements.
+
+The Union Cabinet approved the IndiaAI Mission in March 2024 with a financial outlay of ₹10,371.92 crore over five years. Its stated pillars include AI compute capacity, an innovation centre, datasets, application development, future skills, startup financing, and safe and trusted AI. The mission is a public programme, not a guarantee that all AI infrastructure or services are already available to every person. [S7]
+
+AIKosh is an IndiaAI platform intended to make datasets, models, toolkits, and use cases available to support AI development. Dataset licenses, consent, representativeness, privacy, and documentation remain important when using any dataset. [S8]
+
+Indian-language AI is an important area because people use many languages and code-mixed forms. Speech recognition, translation, text generation, and digital services need language resources that reflect regional variation and real user contexts. Performance in one language or dataset does not establish equal performance in another.
+
+7.4 Space Science and Satellite Technology
+
+The Indian Space Research Organisation (ISRO) develops launch vehicles, spacecraft, satellite applications, and space-science missions. Indian satellites support communications, navigation, weather observation, disaster management, remote sensing, and scientific research. India’s space ecosystem also includes private companies, universities, and government agencies.
+
+Chandrayaan-3 launched in July 2023 and achieved a soft landing near the Moon’s south polar region on 23 August 2023, followed by rover operations and surface experiments. The lander and rover completed their planned lunar surface mission; the spacecraft should not be described as currently operational on the lunar surface. ISRO’s mission page documents its objectives and payloads. [S9]
+
+Aditya-L1 is India’s solar-observation mission. It was launched in September 2023 and entered its targeted halo orbit around the Sun–Earth L1 point in January 2024. Its instruments study the Sun and solar phenomena. ISRO’s spacecraft mission listing reports Aditya-L1 as operational; mission status should be checked against ISRO updates when using this file later. [S10]
+
+Gaganyaan is India’s human-spaceflight programme. It aims to demonstrate human spaceflight capability in low Earth orbit, with crew and safety systems under development and testing. It is an ongoing programme and should not be described as a completed crewed Indian orbital mission unless a later official source confirms that milestone. [S11]
+
+7.5 Electronics and Semiconductor Technology
+
+India has historically been strong in chip design and software-related engineering, while domestic semiconductor fabrication and advanced packaging are newer areas of industrial expansion. The India Semiconductor Mission was approved with an announced programme outlay of ₹76,000 crore to support semiconductor and display manufacturing, compound semiconductors, packaging, and related ecosystem development. Government announcements describe approved projects and investments; approval, construction, pilot production, and sustained commercial output are distinct stages and must not be conflated. Verify current plant status with official updates. [S12]
+
+The wider electronics ecosystem includes mobile-phone assembly, components, industrial electronics, telecommunications equipment, and design services. Long-term challenges include capital intensity, reliable utilities, water management, specialist skills, supply-chain dependence, intellectual property, and global competition.
+
+7.6 Biotechnology, Pharmaceuticals, and Health Technology
+
+India has a significant pharmaceutical manufacturing and research sector, including generic medicines, vaccines, active pharmaceutical ingredients, medical devices, and biotechnology. The Department of Pharmaceuticals and other public agencies report policy programmes aimed at increasing domestic manufacturing, research, and medical-device capabilities. Specific rankings, output figures, and export figures vary by year and measurement; consult the latest official economic or industry report before quoting statistics. [S13]
+
+The Ayushman Bharat Digital Mission seeks to build an integrated digital health ecosystem. Its described components include health identifiers, personal health records, registries of health professionals and facilities, and digital health interfaces. Digital health systems can improve coordination, but they require privacy protections, consent, data quality, security, and inclusion for people with limited connectivity or digital skills. [S14]
+
+7.7 Energy, Clean Technology, and Climate
+
+India’s energy system includes coal, petroleum, natural gas, hydroelectricity, nuclear power, solar, wind, bioenergy, and other renewable sources. India is expanding renewable generation and grid infrastructure while still relying on fossil fuels for a substantial share of energy. Renewable capacity, generation share, and total installed capacity are different statistics. For example, a share of installed capacity from non-fossil sources does not mean the same share of electricity generation came from those sources. Government energy statistics should always be quoted with their date and definition. [S15]
+
+Areas of clean-technology development include solar manufacturing and deployment, wind power, battery storage, electric mobility, green hydrogen, energy efficiency, and grid modernization. Key challenges include intermittency, storage, transmission, land use, financing, mineral supply chains, and ensuring reliable affordable energy.
+
+7.8 Telecommunications, Transport, and Digital Services
+
+India’s telecommunications sector includes mobile networks, broadband, fibre networks, data centres, and satellite communications. 5G mobile services were launched in India in 2022, and network coverage has continued to expand. Availability, speed, and quality vary by location, provider, device, and network conditions.
+
+Technology is also applied to transport and public services through railway systems, digital ticketing, road and freight platforms, online government portals, and location-based services. The availability and integration of such services vary by region and institution. Digital systems can reduce friction but cannot by themselves resolve infrastructure, service-quality, or accessibility problems.
+
+8. SCIENCE, EDUCATION, AND RESEARCH
+
+India’s research and education ecosystem includes central and state universities, Indian Institutes of Technology, Indian Institutes of Science Education and Research, medical and agricultural universities, national laboratories, private research organizations, and industry R&D teams. Research areas include computing, space, biotechnology, pharmaceuticals, agriculture, materials, energy, climate, and public health.
+
+The National Education Policy 2020 discusses the use of digital infrastructure, online and blended learning, digital content, and attention to the digital divide. It recognizes that connectivity, devices, language, accessibility, and learning design affect whether technology benefits students. A policy statement describes intended direction; it does not by itself show that every recommendation has been implemented. [S16]
+
+9. IMPORTANT DISTINCTIONS AND COMMON MISUNDERSTANDINGS
+
+• India is a union of states and Union Territories. It is not accurate to describe India as culturally or linguistically uniform.
+• Hindi is an official language of the Union, but India has no constitutionally designated national language. The Constitution lists 22 scheduled languages, and many other languages are spoken.
+• The Constitution was adopted on 26 November 1949 and came into force on 26 January 1950. Republic Day commemorates the latter date.
+• The Harappan/Indus script has not been conclusively deciphered. Claims that confidently assign a specific language to it are disputed.
+• Ancient and medieval India had many states, empires, and cultural regions; no one dynasty continuously ruled all present-day India.
+• Aadhaar is an identity and authentication system, not proof of citizenship.
+• UPI transaction totals are counts of payments and values, not counts of unique users.
+• Chandrayaan-3’s lander and rover achieved a lunar landing and completed their planned surface operations; they are not active lunar vehicles today.
+• Aditya-L1 is a solar-observation mission located near the Sun–Earth L1 region; it is not a spacecraft orbiting the Sun in the same way as a heliocentric planetary probe.
+• A government programme announcement, a funding approval, a factory under construction, and operational commercial production are different milestones.
+• India’s AI, chip, renewable-energy, and digital-health initiatives are active policy and technology areas; each has implementation limits and should not be described as complete based only on an announced target.
+• Technology access and benefits differ by geography, income, language, age, gender, disability, and internet connectivity.
+
+10. SHORT TIMELINE
+
+c. 2600–1900 BCE — Mature urban phase of the Indus/Harappan civilization.
+First millennium BCE — Vedic traditions, janapadas and mahajanapadas, and the emergence of Buddhism and Jainism.
+c. 322–185 BCE — Mauryan Empire; Ashoka ruled during the third century BCE.
+c. 4th–6th centuries CE — Gupta period, alongside many regional polities and cultural centres.
+13th–16th centuries — Delhi Sultanates ruled parts of northern India.
+16th century onward — Mughal Empire expanded across large parts of South Asia; regional powers also remained influential.
+1757 onward — East India Company political power expanded after the Battle of Plassey; colonial control developed over time.
+1858 — British Crown assumed direct rule after the 1857 uprising.
+1947 — Independence and Partition; India and Pakistan became separate states.
+26 November 1949 — Constitution of India adopted.
+26 January 1950 — Constitution came into force; India became a republic.
+1991 — Major economic reforms began liberalizing and opening important parts of the Indian economy.
+2009 onward — Aadhaar programme developed as a national digital identity infrastructure.
+2016 — UPI began operating as an interoperable digital payment system.
+2022 — 5G mobile services launched in India.
+2023 — Chandrayaan-3 achieved a lunar soft landing; Aditya-L1 launched.
+2024 — IndiaAI Mission approved; Aditya-L1 entered its halo orbit around Sun–Earth L1.
+2026 — India continues to expand AI, semiconductor, space, digital public infrastructure, biotechnology, and clean-energy programmes; consult the linked official sources for current project status.
+
+11. REFERENCES AND SOURCES
+
+[S1] National Portal of India, “India at a Glance.” Government of India. https://www.india.gov.in/explore-india/facts-of-india/india-at-a-glance
+[S2] Government of India, “The Constitution of India,” India Code. https://www.indiacode.nic.in/bitstream/123456789/19150/1/constitution_of_india.pdf
+[S3] Department of Official Language, Ministry of Home Affairs, Government of India, “The Official Language Policy of the Union.” https://rajbhasha.gov.in/en/official-language-policy-union
+[S4] Encyclopaedia Britannica, “Indus Civilization.” https://www.britannica.com/topic/Indus-civilization
+[S5] Unique Identification Authority of India (UIDAI), “Annual Report 2024–25.” https://uidai.gov.in/images/E_UIDAI_Annual_Report_24-25.pdf
+[S6] National Payments Corporation of India (NPCI), “Unified Payments Interface (UPI) Product Statistics.” https://www.npci.org.in/product/upi/product-statistics
+[S7] Press Information Bureau, Government of India, “Cabinet Approves Ambitious IndiaAI Mission to Strengthen the AI Innovation Ecosystem,” 7 March 2024. https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2012355&lang=2&reg=48
+[S8] AIKosh, IndiaAI, “About Us.” https://aikosh.indiaai.gov.in/home/about-us/
+[S9] Indian Space Research Organisation (ISRO), “Chandrayaan-3.” https://www.isro.gov.in/ISRO_EN/Chandrayaan3_New.html
+[S10] ISRO, “Spacecraft Missions.” https://www.isro.gov.in/SpacecraftMissions.html
+[S11] ISRO, “Gaganyaan.” https://www.isro.gov.in/Gaganyaan.html
+[S12] Press Information Bureau, Government of India, “Government Spurs Chip Manufacturing with Fiscal Support, Global MoUs and Talent Development Initiatives,” 2 April 2025. https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2117925&lang=2&reg=48
+[S13] Press Information Bureau, Government of India, “India’s Pharma Edge: Scaling Manufacturing and Exports,” 2026. https://www.pib.gov.in/FactsheetDetails.aspx?Id=150923&lang=15&reg=24
+[S14] Ayushman Bharat Digital Mission, Government of India, “ABDM Overview.” https://abdm.gov.in/
+[S15] Ministry of New and Renewable Energy, Government of India, “Annual Report 2024–25.” https://nghm.mnre.gov.in/admin/uploads/1141.pdf
+[S16] Ministry of Education, Government of India, “National Education Policy 2020.” https://www.education.gov.in/sites/upload_files/mhrd/files/NEP_Final_English_0.pdf
+[S17] Encyclopaedia Britannica, “India: History and Geography.” https://www.britannica.com/place/India
+[S18] ISRO, “Aditya-L1 Mission: Completion of First Halo Orbit,” 2 July 2024. https://www.isro.gov.in/Aditya_L1_Mission_Completion_of_First_Halo_Orbit.html
+
+Knowledge-file maintenance
+For questions about current office holders, population estimates, economic rankings, monthly UPI statistics, active spacecraft status, semiconductor factory milestones, or current government schemes, check the relevant source above for its latest date. Treat estimates and government announcements as source-specific claims. If sources disagree, report the date and institution for each figure rather than silently combining them.
+
+

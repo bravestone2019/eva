@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { startWakeRecorder } from './wakeRecorder';
+import { startLiveTranscript } from './liveTranscript';
 import {
   AudioLines, Check, CircleHelp, Copy, LogIn, Pencil, Search,
   Menu, MessageSquarePlus, Mic, PanelLeftClose, PanelLeftOpen,
@@ -8,13 +10,11 @@ import {
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const AFFECT_SOCKET_BASE = API_BASE.replace(/^http/, 'ws');
-const STORAGE_KEY = 'eva-chat-messages-v1';
-const CONVERSATIONS_KEY = 'eva-conversations-v1';
-const ACTIVE_CONVERSATION_KEY = 'eva-active-conversation-v1';
 const AFFECT_FEEDBACK_KEY = 'eva-affect-feedback-v1';
 const ADAPT_EMOTION_KEY = 'eva-adapt-emotion-v1';
 const WAKE_ENABLED_KEY = 'eva-wake-enabled-v1';
 const AUTH_TOKEN_KEY = 'eva-account-token-v1';
+const GUEST_CHATS_KEY = 'eva-guest-chats-v1';
 const SPEECH_MODE_KEY = 'eva-speech-mode-v1';
 const TTS_MODE_KEY = 'eva-tts-mode-v1';
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
@@ -27,9 +27,13 @@ function isAllowedEmail(email) {
 }
 
 function accountDisplayName(email) {
-  const localPart = email?.split('@')[0]?.replace(/[._+-]+/g, ' ').trim();
+  const localPart = email?.split('@')[0]?.trim();
   if (!localPart) return 'Account';
-  return localPart.split(/\s+/).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+  // This account's requested first name is Animesh even when its email
+  // username contains additional words without separators.
+  if (/^animesh/i.test(localPart)) return 'Animesh';
+  const firstName = localPart.split(/[._+\-\s\d]+/).find(Boolean);
+  return firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1) : 'Account';
 }
 
 function CodeChunk({ code, language }) {
@@ -132,6 +136,78 @@ function AssistantMessageContent({ content }) {
   );
 }
 
+function belowThresholdPrediction(claim, threshold) {
+  if (claim?.verdict !== 'neutral' || typeof threshold !== 'number') return null;
+  const prediction = claim.model_prediction || (claim.comparisons || []).reduce((best, comparison) => {
+    for (const [label, score] of Object.entries(comparison.scores || {})) {
+      if (typeof score === 'number' && (!best || score > best.score)) best = { label, score };
+    }
+    return best;
+  }, null);
+  if (!prediction || !['entailment', 'contradiction'].includes(prediction.label) || prediction.score >= threshold) return null;
+  return `${prediction.label.charAt(0).toUpperCase()}${prediction.label.slice(1)} predicted · ${prediction.score.toFixed(3)} < Threshold ${threshold.toFixed(3)}`;
+}
+
+function nliSummary(verification) {
+  const claims = verification.claim_details || [];
+  const prediction = claims.length === 1 ? belowThresholdPrediction(claims[0], verification.threshold) : null;
+  return prediction || 'Neutral · evidence does not confirm these claims';
+}
+
+function entailmentSummary(verification) {
+  const scores = (verification.claim_details || []).map((claim) => Math.max(
+    ...(claim.comparisons || []).map((comparison) => comparison.scores?.entailment)
+      .filter((value) => typeof value === 'number'),
+  )).filter(Number.isFinite);
+  if (!scores.length) return 'Entailment detected';
+  const lowest = Math.min(...scores);
+  const highest = Math.max(...scores);
+  const value = lowest === highest ? highest.toFixed(3) : `${lowest.toFixed(3)}–${highest.toFixed(3)} per claim`;
+  const threshold = typeof verification.threshold === 'number' ? ` · Threshold ${verification.threshold.toFixed(3)}` : '';
+  return `Entailment detected · ${value}${threshold}`;
+}
+
+function EvidenceDetails({ verification }) {
+  if (!verification || !Array.isArray(verification.retrieval)) return null;
+  const chunks = verification.retrieval;
+  const claims = verification.claim_details || [];
+  const score = (value) => typeof value === 'number' ? value.toFixed(3) : '—';
+  return (
+    <details className="evidence-details" open>
+      <summary>RAG and NLI details</summary>
+      <div className="evidence-section">
+        <strong>Retrieved Chunks</strong>
+        {chunks.length ? chunks.map((chunk, index) => (
+          <div className="evidence-card" key={`${chunk.source}-${chunk.chunk}-${index}`}>
+            <b>{chunk.source} · Chunk {chunk.chunk ?? index + 1}{chunk.chunks ? ` of ${chunk.chunks}` : ''}</b>
+            <span>{chunk.score_type === 'term_count' ? 'Term Count' : 'TF-IDF Cosine Similarity'} · {typeof chunk.score === 'number' ? chunk.score.toFixed(4) : '—'}</span>
+            <details><summary>Read Chunk</summary><p>{chunk.text}</p></details>
+          </div>
+        )) : <span>No matching document chunks were retrieved.</span>}
+      </div>
+      <div className="evidence-section">
+        <strong>NLI claim checks</strong>
+        {claims.length ? <span>Threshold {score(verification.threshold)} · Supported {verification.supported_claims}/{verification.claims_checked} · Ratio {score(verification.support_ratio)}</span>
+          : <span>NLI details unavailable or no claims were checked.</span>}
+        {claims.length > 0 && <span>E = Entailment · N = Neutral · C = Contradiction</span>}
+        {claims.map((claim, index) => (
+          <div className="evidence-card" key={index}>
+            <b>{index + 1}. {belowThresholdPrediction(claim, verification.threshold) || (claim.verdict.charAt(0).toUpperCase() + claim.verdict.slice(1))}</b>
+            <span>{claim.claim}</span>
+            <span>{claim.reason}</span>
+            {claim.comparisons.map((comparison, pairIndex) => (
+              <details key={pairIndex}>
+                <summary>{comparison.source} · E {score(comparison.scores.entailment)} · N {score(comparison.scores.neutral)} · C {score(comparison.scores.contradiction)}</summary>
+                <p>{comparison.evidence}</p>
+              </details>
+            ))}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function readBooleanSetting(key, fallback) {
   try {
     const saved = localStorage.getItem(key);
@@ -154,40 +230,20 @@ function newConversation() {
   };
 }
 
-function readSavedConversations() {
+function readGuestWorkspace() {
   try {
-    const saved = JSON.parse(localStorage.getItem(CONVERSATIONS_KEY) || 'null');
-    if (Array.isArray(saved) && saved.length) {
-      const valid = saved.filter((conversation) => (
-        conversation && typeof conversation.id === 'string'
-        && typeof conversation.title === 'string'
-        && Array.isArray(conversation.messages)
-      ));
-      if (valid.length) return valid;
+    const saved = JSON.parse(localStorage.getItem(GUEST_CHATS_KEY) || 'null');
+    const conversations = Array.isArray(saved?.conversations)
+      ? saved.conversations.filter((chat) => typeof chat?.id === 'string'
+        && typeof chat.title === 'string' && Array.isArray(chat.messages))
+      : [];
+    if (conversations.length) {
+      const active = conversations.find((chat) => chat.id === saved.activeId) || conversations[0];
+      return { conversations, active };
     }
-    const legacyMessages = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    if (Array.isArray(legacyMessages) && legacyMessages.length) {
-      const firstQuestion = legacyMessages.find((message) => message.role === 'user')?.content;
-      return [{
-        ...newConversation(),
-        title: firstQuestion?.slice(0, 40) || 'Previous conversation',
-        messages: legacyMessages,
-      }];
-    }
-  } catch {
-    // Start with an empty conversation if browser storage is unavailable.
-  }
-  return [newConversation()];
-}
-
-function readActiveConversationId(conversations) {
-  try {
-    const savedId = localStorage.getItem(ACTIVE_CONVERSATION_KEY);
-    if (conversations.some((conversation) => conversation.id === savedId)) return savedId;
-  } catch {
-    // Use the most recent local conversation when storage is unavailable.
-  }
-  return conversations[0].id;
+  } catch { /* Start a fresh guest workspace if storage is unavailable. */ }
+  const active = newConversation();
+  return { conversations: [active], active };
 }
 
 function readAffectFeedback() {
@@ -220,17 +276,10 @@ function EvaTreeMark({ size = 20 }) {
 }
 
 export default function App() {
-  const [initialConversations] = useState(readSavedConversations);
-  const [conversations, setConversations] = useState(initialConversations);
-  const [activeConversationId, setActiveConversationId] = useState(() => readActiveConversationId(initialConversations));
-  const [showEmptyDraftInSpace, setShowEmptyDraftInSpace] = useState(() => {
-    const activeId = readActiveConversationId(initialConversations);
-    return initialConversations.find((conversation) => conversation.id === activeId)?.showInSpace === true;
-  });
-  const [messages, setMessages] = useState(() => (
-    initialConversations.find((conversation) => conversation.id === readActiveConversationId(initialConversations))
-      || initialConversations[0]
-  ).messages);
+  const [initialWorkspace] = useState(readGuestWorkspace);
+  const [conversations, setConversations] = useState(initialWorkspace.conversations);
+  const [activeConversationId, setActiveConversationId] = useState(initialWorkspace.active.id);
+  const [messages, setMessages] = useState(initialWorkspace.active.messages);
   const [draft, setDraft] = useState('');
   const [pendingAttachment, setPendingAttachment] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -248,6 +297,7 @@ export default function App() {
   const [accountToken, setAccountToken] = useState(readAccountToken);
   const [account, setAccount] = useState(null);
   const [accountReady, setAccountReady] = useState(false);
+  const importGuestChatsRef = useRef(false);
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [signOutBusy, setSignOutBusy] = useState(false);
@@ -260,6 +310,7 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [knowledgeDocuments, setKnowledgeDocuments] = useState([]);
   const [documentBusy, setDocumentBusy] = useState(false);
+  const [deletingDocumentId, setDeletingDocumentId] = useState('');
   const [documentError, setDocumentError] = useState('');
   const [error, setError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -294,6 +345,9 @@ export default function App() {
   const busyRef = useRef(false);
   const speechBaseRef = useRef('');
   const speechFinalRef = useRef('');
+  const speechLatestRef = useRef('');
+  const composerInputRef = useRef(null);
+  const turnCaptureStartRef = useRef(null);
   const voiceModeRef = useRef(false);
   const restartListeningTimerRef = useRef(null);
   const audioCancelRef = useRef(null);
@@ -315,6 +369,9 @@ export default function App() {
   const affectFlushResolveRef = useRef(null);
   const liveAffectScoresRef = useRef(null);
   const wakeRecognitionRef = useRef(null);
+  const browserSpeechUnavailableRef = useRef(false);
+  const wakeRecorderStopRef = useRef(null);
+  const liveTranscriptStopRef = useRef(null);
   const wakeEnabledRef = useRef(true);
   const wakePendingRef = useRef(false);
   const wakeChatIdRef = useRef(null);
@@ -347,13 +404,13 @@ export default function App() {
   }
 
   function scheduleVoiceListening() {
-    if (!voiceModeRef.current || recognitionRef.current || recording) return;
+    if (!voiceModeRef.current || recognitionRef.current || recording || speechPlaybackRef.current) return;
     if (restartListeningTimerRef.current !== null) {
       window.clearTimeout(restartListeningTimerRef.current);
     }
     restartListeningTimerRef.current = window.setTimeout(() => {
       restartListeningTimerRef.current = null;
-      if (voiceModeRef.current && !recognitionRef.current && !recording) startLiveDictation({ autoSend: true });
+      if (voiceModeRef.current && !recognitionRef.current && !recording && !speechPlaybackRef.current) startLiveDictation({ autoSend: true });
     }, 350);
   }
 
@@ -367,6 +424,8 @@ export default function App() {
   }
 
   function stopWakePhraseListener() {
+    wakeRecorderStopRef.current?.();
+    wakeRecorderStopRef.current = null;
     if (wakeRestartTimerRef.current !== null) {
       window.clearTimeout(wakeRestartTimerRef.current);
       wakeRestartTimerRef.current = null;
@@ -390,17 +449,47 @@ export default function App() {
     }
   }
 
+  function stopLiveTranscript() {
+    liveTranscriptStopRef.current?.();
+    liveTranscriptStopRef.current = null;
+  }
+
+  function startLocalWakeListener() {
+    if (!wakeEnabledRef.current || voiceModeRef.current || wakeRecorderStopRef.current || speechPlaybackRef.current) return;
+    wakeRecorderStopRef.current = startWakeRecorder({
+      apiBase: API_BASE,
+      onTranscript: async (text) => {
+        const phrase = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        const openedChat = findConversationFromVoicePhrase(phrase);
+        if (!openedChat && !isNewConversationPhrase(phrase) && !/\beva\b|\b(?:hello|hi|hey) ava\b/.test(phrase)) return;
+        stopWakePhraseListener();
+        if (openedChat) wakeActionsRef.current?.openConversation(openedChat.id);
+        else {
+          await wakeActionsRef.current?.startNewChat();
+          wakeActionsRef.current?.startVoiceConversation();
+        }
+      },
+      onError: (message, fatal) => {
+        setError(`Wake listening: ${message}`);
+        if (fatal) {
+          wakeRecorderStopRef.current = null;
+          wakeEnabledRef.current = false;
+          setWakeEnabled(false);
+        }
+      },
+    });
+  }
+
   function startWakePhraseListener() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!wakeEnabledRef.current || voiceModeRef.current || wakeRecognitionRef.current) return;
-    if (!SpeechRecognition) {
-      wakeEnabledRef.current = false;
-      setWakeEnabled(false);
-      setError('Automatic wake phrases are not supported in this browser. Try Chrome or Edge.');
+    if (!wakeEnabledRef.current || voiceModeRef.current || wakeRecognitionRef.current || wakeRecorderStopRef.current || speechPlaybackRef.current) return;
+    if (!SpeechRecognition || speechMode === 'whisper' || browserSpeechUnavailableRef.current) {
+      startLocalWakeListener();
       return;
     }
 
     try {
+      let useLocalFallback = false;
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = false;
@@ -434,7 +523,7 @@ export default function App() {
           wakeChatIdRef.current = openedChat?.id || null;
           wakePendingRef.current = true;
           recognition.stop();
-        } else if (/\beva\b/.test(phrase) && wakeActivationTimerRef.current === null) {
+        } else if (/\beva\b|\b(?:hello|hi|hey) ava\b/.test(phrase) && wakeActivationTimerRef.current === null) {
           // Give a command such as "EVA, open the chat ..." a moment to
           // arrive in the next recognition result before starting a new chat.
           wakeActivationTimerRef.current = window.setTimeout(() => {
@@ -446,16 +535,23 @@ export default function App() {
         }
       };
       recognition.onerror = (event) => {
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        if (event.error === 'not-allowed') {
           wakeEnabledRef.current = false;
           setWakeEnabled(false);
           setError('Microphone or speech access was blocked. Allow access in your browser site settings, then refresh EVA.');
+        } else if (['network', 'service-not-allowed', 'language-not-supported'].includes(event.error)) {
+          browserSpeechUnavailableRef.current = true;
+          useLocalFallback = true;
         } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
-          setError(`Wake phrase listening stopped (${event.error}). Check microphone permission and refresh EVA.`);
+          useLocalFallback = true;
         }
       };
-      recognition.onend = () => {
+      recognition.onend = async () => {
         if (wakeRecognitionRef.current === recognition) wakeRecognitionRef.current = null;
+        if (useLocalFallback && wakeEnabledRef.current && !voiceModeRef.current) {
+          startLocalWakeListener();
+          return;
+        }
         if (wakePendingRef.current) {
           wakePendingRef.current = false;
           if (wakeEnabledRef.current && !voiceModeRef.current) {
@@ -463,7 +559,7 @@ export default function App() {
             wakeChatIdRef.current = null;
             if (chatId) wakeActionsRef.current?.openConversation(chatId);
             else {
-              wakeActionsRef.current?.startNewChat();
+              await wakeActionsRef.current?.startNewChat();
               wakeActionsRef.current?.startVoiceConversation();
             }
           }
@@ -477,9 +573,7 @@ export default function App() {
       wakeRecognitionRef.current = recognition;
       setError('');
     } catch {
-      wakeEnabledRef.current = false;
-      setWakeEnabled(false);
-      setError('Could not start automatic wake phrase listening. Check microphone permission and refresh EVA.');
+      startLocalWakeListener();
     }
   }
 
@@ -490,8 +584,8 @@ export default function App() {
 
   function isNewConversationPhrase(text) {
     const normalized = text.toLowerCase().replace(/[^a-z0-9\s']/g, ' ').replace(/\s+/g, ' ').trim();
-    return /\b(?:open|start|begin|create|make|switch to|take me to|go to)\b.*\b(?:new|another)\b.*\b(?:conversation|chat)\b/.test(normalized)
-      || /\b(?:new|another)\s+(?:conversation|chat)\b/.test(normalized);
+    return /\b(?:open|start|begin|create|make|switch to|take me to|go to)\b.*\b(?:new|another)\b.*\b(?:conversation|conservation|converstation|conv(?:er|e)?stion|chat)\b/.test(normalized)
+      || /\b(?:new|another)\s+(?:conversation|conservation|converstation|conv(?:er|e)?stion|chat)\b/.test(normalized);
   }
 
   function findConversationFromVoicePhrase(text) {
@@ -558,85 +652,115 @@ export default function App() {
 
   async function speakAssistantResponse(text) {
     if (speechPlaybackRef.current) return speechPlaybackRef.current;
-    if (voiceModeRef.current) {
-      assistantSpeechTextRef.current = text;
-      bargeInRef.current = true;
-      // Keep recognition open during playback. Echo-like transcripts matching
-      // EVA's own reply are ignored; a different utterance interrupts it.
-      startLiveDictation({ autoSend: true, bargeIn: true });
+    // Stop input before playback so the microphone cannot turn EVA's own
+    // speaker output into another user message.
+    stopWakePhraseListener();
+    if (recognitionRef.current) {
+      const recognition = recognitionRef.current;
+      recognitionRef.current = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      recognition.abort();
+      clearSilenceTimer();
+      setListening(false);
+      setDraft('');
     }
-    if (ttsMode === 'device') {
-      const playback = new Promise((resolve, reject) => {
-        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { reject(new Error('Device speech is unavailable.')); return; }
-        const utterance = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices();
-        const preferred = voices.find((voice) => voice.lang?.toLowerCase().startsWith('en') && /aria|zira|jenny|samantha|female|hazel|susan/i.test(voice.name))
-          || voices.find((voice) => voice.lang?.toLowerCase().startsWith('en'));
-        if (preferred) utterance.voice = preferred;
-        utterance.pitch = 1.06;
-        utterance.rate = 1;
+    if (recorderRef.current?.state === 'recording') {
+      stopLiveTranscript();
+      recorderRef.current.onstop = null;
+      recorderRef.current.stop();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      stopSilenceMonitor();
+      setRecording(false);
+    }
+    const playDeviceVoice = () => new Promise((resolve, reject) => {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        reject(new Error('This browser has no device speech engine.'));
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find((voice) => voice.lang?.toLowerCase().startsWith('en') && /aria|zira|jenny|samantha|female|hazel|susan/i.test(voice.name))
+        || voices.find((voice) => voice.lang?.toLowerCase().startsWith('en'));
+      if (preferred) utterance.voice = preferred;
+      utterance.pitch = 1.06;
+      utterance.rate = 1;
       utterance.onend = () => { audioCancelRef.current = null; resolve(); };
       utterance.onerror = () => { audioCancelRef.current = null; reject(new Error('Device speech playback failed.')); };
       audioCancelRef.current = () => { window.speechSynthesis.cancel(); audioCancelRef.current = null; resolve(); };
-        window.speechSynthesis.speak(utterance);
-      });
-      speechPlaybackRef.current = playback;
-      try { await playback; } catch { if (voiceModeRef.current) setError('Device speech is unavailable. Choose Aria Neural or use a browser with installed voices.'); }
-      finally {
-        if (speechPlaybackRef.current === playback) speechPlaybackRef.current = null;
-        bargeInRef.current = false;
-        assistantSpeechTextRef.current = '';
-      }
-      return;
-    }
-    const controller = new AbortController();
-    ttsAbortControllerRef.current = controller;
+      window.speechSynthesis.speak(utterance);
+    });
+
+    let edgeFailure = '';
     const playback = (async () => {
-      const response = await fetch(`${API_BASE}/v1/tts`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('Speech service unavailable');
-      const url = URL.createObjectURL(await response.blob());
-      if (!voiceModeRef.current) {
-        URL.revokeObjectURL(url);
+      await finishVoiceTurnCapture({ discard: true, stopStream: true });
+      if (ttsMode === 'device') {
+        await playDeviceVoice();
         return;
       }
-      await new Promise((resolve, reject) => {
-        const player = new Audio(url);
-        let finished = false;
-        const finish = (error) => {
-          if (finished) return;
-          finished = true;
-          if (audioCancelRef.current === cancel) audioCancelRef.current = null;
-          URL.revokeObjectURL(url);
-          if (error) reject(error);
-          else resolve();
-        };
-        const cancel = () => {
-          player.pause();
-          finish();
-        };
-        audioCancelRef.current = cancel;
-        player.onended = finish;
-        player.onerror = () => finish(new Error('Unable to play generated speech'));
-        player.play().catch((error) => finish(error));
-      });
+      const controller = new AbortController();
+      ttsAbortControllerRef.current = controller;
+      try {
+        const response = await fetch(`${API_BASE}/v1/tts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          edgeFailure = `Aria Neural returned HTTP ${response.status}.`;
+          throw new Error(edgeFailure);
+        }
+        const url = URL.createObjectURL(await response.blob());
+        await new Promise((resolve, reject) => {
+          const player = new Audio(url);
+          let finished = false;
+          const finish = (error) => {
+            if (finished) return;
+            finished = true;
+            if (audioCancelRef.current === cancel) audioCancelRef.current = null;
+            URL.revokeObjectURL(url);
+            if (error) reject(error);
+            else resolve();
+          };
+          const cancel = () => {
+            player.pause();
+            finish();
+          };
+          audioCancelRef.current = cancel;
+          player.onended = finish;
+          player.onerror = () => finish(new Error('The browser could not play the generated audio.'));
+          player.play().catch((error) => finish(error));
+        });
+      } catch (error) {
+        if (error.name === 'AbortError') throw error;
+        if (!edgeFailure) edgeFailure = error.message || 'Aria Neural could not be reached.';
+        try {
+          await playDeviceVoice();
+          setError('Aria Neural is unavailable; this reply was spoken with your device voice.');
+          return;
+        } catch (deviceError) {
+          throw new Error(`${edgeFailure} Device voice also failed: ${deviceError.message}`);
+        }
+      } finally {
+        if (ttsAbortControllerRef.current === controller) ttsAbortControllerRef.current = null;
+      }
     })();
     speechPlaybackRef.current = playback;
     try {
       await playback;
     } catch (error) {
-      if (error.name !== 'AbortError' && voiceModeRef.current) {
-        setError('EVA could not play the voice reply. Check the connection and try again.');
+      if (error.name !== 'AbortError') {
+        setError(`EVA could not play the voice reply. ${error.message || 'Check the connection and try again.'}`);
       }
     } finally {
       if (speechPlaybackRef.current === playback) speechPlaybackRef.current = null;
-      if (ttsAbortControllerRef.current === controller) ttsAbortControllerRef.current = null;
       bargeInRef.current = false;
       assistantSpeechTextRef.current = '';
+      if (voiceModeRef.current) scheduleVoiceListening();
+      else if (wakeEnabledRef.current) scheduleWakePhraseListening();
     }
   }
 
@@ -688,6 +812,13 @@ export default function App() {
   }, [messages]);
 
   useEffect(() => {
+    const input = composerInputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+  }, [draft]);
+
+  useEffect(() => {
     if (renamingConversationId) {
       renameInputRef.current?.focus();
       renameInputRef.current?.select();
@@ -731,16 +862,8 @@ export default function App() {
   }, [activeConversationId, messages]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(conversations));
-      localStorage.setItem(ACTIVE_CONVERSATION_KEY, activeConversationId);
-    } catch {
-      setError('Browser storage is unavailable. This conversation may not be saved.');
-    }
-  }, [conversations, activeConversationId]);
-
-  useEffect(() => {
     if (!accountToken) {
+      setAccount(null);
       setAccountReady(true);
       return undefined;
     }
@@ -755,19 +878,38 @@ export default function App() {
       const profile = await profileResponse.json();
       const serverChats = (await chatsResponse.json()).conversations || [];
       if (cancelled) return;
+      if (importGuestChatsRef.current) {
+        importGuestChatsRef.current = false;
+        const guestChats = readGuestWorkspace().conversations
+          .filter((chat) => chat.messages.length && !serverChats.some((saved) => saved.id === chat.id));
+        try {
+          const saved = await Promise.all(guestChats.map((chat) => fetch(`${API_BASE}/v1/conversations/${encodeURIComponent(chat.id)}`, {
+            method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(chat),
+          })));
+          if (saved.some((response) => !response.ok)) throw new Error('Chat import failed.');
+          serverChats.push(...guestChats);
+          localStorage.removeItem(GUEST_CHATS_KEY);
+        } catch {
+          setError('Some guest chats could not be imported. They remain in this browser.');
+        }
+      }
+      if (cancelled) return;
       setAccount(profile.user);
-      const localChats = conversations.filter((chat) => chat.messages?.length);
-      const serverIds = new Set(serverChats.map((chat) => chat.id));
-      const mergedChats = [...serverChats, ...localChats.filter((chat) => !serverIds.has(chat.id))]
+      const accountChats = [...serverChats]
         .sort((first, second) => second.updatedAt - first.updatedAt);
-      const next = mergedChats.find((chat) => chat.id === activeConversationId) || mergedChats[0];
-      setConversations(mergedChats.length ? mergedChats : [newConversation()]);
-      if (next) { setActiveConversationId(next.id); setMessages(next.messages || []); }
-      else { const fresh = newConversation(); setActiveConversationId(fresh.id); setMessages([]); }
+      const next = accountChats.find((chat) => chat.id === activeConversationId) || accountChats[0];
+      const selected = next || newConversation();
+      setConversations(accountChats.length ? accountChats : [selected]);
+      setActiveConversationId(selected.id);
+      setMessages(selected.messages || []);
       setAccountReady(true);
     }).catch((loadError) => {
       if (cancelled) return;
       localStorage.removeItem(AUTH_TOKEN_KEY);
+      const guest = readGuestWorkspace();
+      setConversations(guest.conversations);
+      setActiveConversationId(guest.active.id);
+      setMessages(guest.active.messages);
       setAccountToken('');
       setAccount(null);
       setAccountReady(true);
@@ -775,6 +917,16 @@ export default function App() {
     });
     return () => { cancelled = true; };
   }, [accountToken]);
+
+  useEffect(() => {
+    if (accountToken || !accountReady) return;
+    try {
+      localStorage.setItem(GUEST_CHATS_KEY, JSON.stringify({
+        conversations,
+        activeId: activeConversationId,
+      }));
+    } catch { /* Browser storage may be unavailable or full. */ }
+  }, [conversations, activeConversationId, accountToken, accountReady]);
 
   useEffect(() => {
     if (!accountToken || !accountReady || !account) return;
@@ -815,9 +967,10 @@ export default function App() {
     } catch {
       // Preference still applies for this session if storage is unavailable.
     }
-    if (wakeEnabled) startWakePhraseListener();
+    if (wakeEnabled) scheduleWakePhraseListening(250);
     else stopWakePhraseListener();
-  }, [wakeEnabled]);
+    return () => stopWakePhraseListener();
+  }, [wakeEnabled, speechMode]);
 
   useEffect(() => { if (settingsOpen) refreshKnowledgeDocuments(); }, [settingsOpen]);
   useEffect(() => {
@@ -847,6 +1000,7 @@ export default function App() {
 
   useEffect(() => () => {
     voiceModeRef.current = false;
+    stopLiveTranscript();
     if (restartListeningTimerRef.current !== null) window.clearTimeout(restartListeningTimerRef.current);
     if (wakeRestartTimerRef.current !== null) window.clearTimeout(wakeRestartTimerRef.current);
     if (wakePhraseResetTimerRef.current !== null) window.clearTimeout(wakePhraseResetTimerRef.current);
@@ -865,6 +1019,7 @@ export default function App() {
       recognitionRef.current.abort();
     }
     if (recorderRef.current?.state === 'recording') {
+      stopLiveTranscript();
       recorderRef.current.onstop = null;
       recorderRef.current.stop();
     }
@@ -884,8 +1039,9 @@ export default function App() {
     turnStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
-  function startNewChat() {
-    stopVoiceConversation({ discard: true, resumeWake: false });
+  async function startNewChat() {
+    stopLiveTranscript();
+    const previousCaptureCleanup = stopVoiceConversation({ discard: true, resumeWake: false });
     if (recognitionRef.current) {
       recognitionRef.current.onresult = null;
       recognitionRef.current.onerror = null;
@@ -911,10 +1067,10 @@ export default function App() {
     ]);
     setActiveConversationId(conversation.id);
     setMessages([]);
-    setShowEmptyDraftInSpace(true);
     setDraft('');
     setError('');
     setSidebarOpen(false);
+    await previousCaptureCleanup;
   }
 
   useEffect(() => {
@@ -954,7 +1110,6 @@ export default function App() {
     setListening(false);
     setActiveConversationId(conversation.id);
     setMessages(conversation.messages);
-    setShowEmptyDraftInSpace(false);
     setDraft('');
     setError('');
     setSidebarOpen(false);
@@ -1001,7 +1156,6 @@ export default function App() {
     setConversations(remaining.length ? remaining : [nextConversation]);
     setActiveConversationId(nextConversation.id);
     setMessages(nextConversation.messages);
-    setShowEmptyDraftInSpace(false);
     setDraft('');
     setError('');
   }
@@ -1059,6 +1213,7 @@ export default function App() {
       setAccountDialogOpen(false);
       setAccountPassword('');
       setAccountReady(false);
+      importGuestChatsRef.current = true;
       setAccountToken(result.token);
     } catch (authError) {
       setAuthError(authError.message || 'Account service is unavailable.');
@@ -1096,6 +1251,7 @@ export default function App() {
             setAccountDialogOpen(false);
             setAccountPassword('');
             setAccountReady(false);
+            importGuestChatsRef.current = true;
             setAccountToken(result.token);
           } catch (googleError) {
             setAuthError(googleError.message || 'Google sign-in failed.');
@@ -1152,23 +1308,15 @@ export default function App() {
       }
       stopVoiceConversation({ discard: true });
       localStorage.removeItem(AUTH_TOKEN_KEY);
-      const guestConversation = newConversation();
-      try {
-        localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify([guestConversation]));
-        localStorage.setItem(ACTIVE_CONVERSATION_KEY, guestConversation.id);
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // The server copy has already been saved; keep signing out if browser storage is unavailable.
-      }
+      const guest = readGuestWorkspace();
       setAccountToken('');
       setAccount(null);
       setAccountEmail('');
       setAccountPassword('');
       setAccountReady(true);
-      setConversations([guestConversation]);
-      setActiveConversationId(guestConversation.id);
-      setMessages([]);
-      setShowEmptyDraftInSpace(false);
+      setConversations(guest.conversations);
+      setActiveConversationId(guest.active.id);
+      setMessages(guest.active.messages);
       setSignOutConfirmOpen(false);
     } catch {
       setSignOutError('EVA could not save your latest chats. Check that the server is running, then try again. You are still signed in.');
@@ -1201,11 +1349,20 @@ export default function App() {
   }
 
   async function removeKnowledgeDocument(id) {
+    if (!id || deletingDocumentId) return;
+    setDeletingDocumentId(id);
+    setDocumentError('');
     try {
       const response = await fetch(`${API_BASE}/v1/documents/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      if (!response.ok) throw new Error('Could not delete that file.');
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) throw new Error(result.detail || 'Could not delete that knowledge file.');
       setKnowledgeDocuments((items) => items.filter((item) => item.id !== id));
-    } catch (deleteError) { setDocumentError(deleteError.message); }
+      await refreshKnowledgeDocuments();
+    } catch (deleteError) {
+      setDocumentError(deleteError.message || 'Could not delete that knowledge file.');
+    } finally {
+      setDeletingDocumentId('');
+    }
   }
 
   async function sendMessage(text = draft, { fromVoice = false, audioFile = null } = {}) {
@@ -1235,7 +1392,8 @@ export default function App() {
     setBusy(true);
     try {
       let response;
-      if (audioFile) {
+      const recordedAudio = await audioFile;
+      if (recordedAudio) {
         const form = new FormData();
         form.append('message', message);
         form.append('history_json', JSON.stringify(history.slice(-10)));
@@ -1243,7 +1401,7 @@ export default function App() {
         if (liveAffectScoresRef.current) {
           form.append('live_affect_json', JSON.stringify(liveAffectScoresRef.current));
         }
-        form.append('audio', audioFile, audioFile.name || 'voice-turn.webm');
+        form.append('audio', recordedAudio, recordedAudio.name || 'voice-turn.webm');
         response = await fetch(`${API_BASE}/v1/turn`, { method: 'POST', body: form });
       } else {
         response = await fetch(`${API_BASE}/v1/chat`, {
@@ -1256,10 +1414,10 @@ export default function App() {
       if (!response.ok) throw new Error(result.detail || 'EVA could not send a reply.');
       if (textAttachment) setPendingAttachment(null);
       setMessages((current) => [...current, {
-        id: crypto.randomUUID(), role: 'assistant', content: result.response, affect: result.affect,
+        id: crypto.randomUUID(), role: 'assistant', content: result.response, affect: result.affect, verification: result.verification,
         latencyMs: Math.round(performance.now() - requestStartedAt),
       }]);
-      if (voiceModeRef.current) await speakAssistantResponse(result.response);
+      await speakAssistantResponse(result.response);
     } catch (requestError) {
       setError(requestError.message || 'Could not reach EVA. Check that the API is running.');
     } finally {
@@ -1302,7 +1460,7 @@ export default function App() {
     }
   }
 
-  async function sendAudio(file) {
+  async function sendAudio(file, { voiceCommand = false } = {}) {
     if (!file || busyRef.current) return;
     busyRef.current = true;
     const requestStartedAt = performance.now();
@@ -1321,9 +1479,9 @@ export default function App() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || 'EVA could not process that audio.');
       if (!result.success) throw new Error(result.message || 'No speech was detected. Try again.');
-      if (voiceModeRef.current && isNewConversationPhrase(result.transcription)) {
+      if ((voiceModeRef.current || voiceCommand) && isNewConversationPhrase(result.transcription)) {
         restartVoiceAfterNewChatRef.current = true;
-        startNewChat();
+        await startNewChat();
         return;
       }
       const requestedConversation = findConversationFromVoicePhrase(result.transcription);
@@ -1341,9 +1499,9 @@ export default function App() {
       setMessages((current) => [
         ...current,
         { id: crypto.randomUUID(), role: 'user', content: result.transcription, voice: true },
-        { id: crypto.randomUUID(), role: 'assistant', content: result.response, affect: result.affect, latencyMs: Math.round(performance.now() - requestStartedAt) },
+        { id: crypto.randomUUID(), role: 'assistant', content: result.response, affect: result.affect, verification: result.verification, latencyMs: Math.round(performance.now() - requestStartedAt) },
       ]);
-      if (voiceModeRef.current) await speakAssistantResponse(result.response);
+      await speakAssistantResponse(result.response);
     } catch (requestError) {
       setError(requestError.message || 'Could not process the audio.');
     } finally {
@@ -1355,6 +1513,46 @@ export default function App() {
       else scheduleVoiceListening();
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
+  }
+
+  async function submitRecordedVoiceTurn(file) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    let transcript;
+    try {
+      const form = new FormData();
+      form.append('audio', file, file.name);
+      const response = await fetch(`${API_BASE}/v1/transcribe`, { method: 'POST', body: form });
+      if (!response.ok) throw new Error('Could not transcribe your recording. Check the EVA backend.');
+      transcript = (await response.json()).transcription?.trim();
+      if (!transcript) throw new Error('No speech was detected. Try speaking again.');
+    } catch (error) {
+      setError(error.message);
+      stopVoiceConversation({ discard: true });
+      return;
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+    if (isNewConversationPhrase(transcript)) {
+      await startNewChat();
+      startVoiceConversation();
+      return;
+    }
+    const requestedConversation = findConversationFromVoicePhrase(transcript);
+    if (requestedConversation) {
+      openConversation(requestedConversation.id);
+      startVoiceConversation();
+      return;
+    }
+    if (isEndConversationPhrase(transcript)) {
+      setDraft('');
+      stopVoiceConversation({ discard: true });
+      return;
+    }
+    // Show the user turn immediately, before EVA generates its reply.
+    await sendMessage(transcript, { fromVoice: true, audioFile: file });
   }
 
   async function startAffectStream(stream) {
@@ -1526,6 +1724,10 @@ export default function App() {
   }
 
   async function finishVoiceTurnCapture({ discard = false, stopStream = false } = {}) {
+    if (turnCaptureStartRef.current) {
+      await turnCaptureStartRef.current;
+      turnCaptureStartRef.current = null;
+    }
     const recorder = turnRecorderRef.current;
     if (recorder?.state === 'recording') recorder.stop();
     let file = null;
@@ -1540,7 +1742,8 @@ export default function App() {
   }
 
   async function startLiveDictation({ autoSend = false, bargeIn = false } = {}) {
-    if (speechMode === 'whisper' && !bargeIn) {
+    if (speechPlaybackRef.current) return;
+    if ((speechMode === 'whisper' || browserSpeechUnavailableRef.current) && !bargeIn) {
       startAudioRecording();
       return;
     }
@@ -1560,8 +1763,12 @@ export default function App() {
     // an explicit dictation turn and resume it when that turn ends.
     if (!autoSend) stopWakePhraseListener();
     try {
-      if (autoSend && adaptEmotion && !bargeIn) await beginVoiceTurnCapture();
-      if (autoSend && !voiceModeRef.current) {
+      // Start browser recognition immediately so interim words reach the
+      // composer while optional audio analysis initializes in parallel.
+      if (autoSend && adaptEmotion && !bargeIn && !turnCaptureStartRef.current) {
+        turnCaptureStartRef.current = beginVoiceTurnCapture();
+      }
+      if (speechPlaybackRef.current || (autoSend && !voiceModeRef.current)) {
         await finishVoiceTurnCapture({ discard: true, stopStream: true });
         return;
       }
@@ -1571,6 +1778,7 @@ export default function App() {
       recognition.lang = navigator.language || 'en-US';
       speechBaseRef.current = autoSend ? '' : draft.trim();
       speechFinalRef.current = '';
+      speechLatestRef.current = '';
       let heardSpeech = false;
       let recorderFallbackNeeded = false;
       recognition.onresult = (event) => {
@@ -1592,6 +1800,7 @@ export default function App() {
         }
         if (bargeInRef.current && recognizedText) interruptAssistantSpeech();
         speechFinalRef.current = finalText.trim();
+        speechLatestRef.current = recognizedText;
         scheduleRecognitionSilenceStop();
         setDraft([speechBaseRef.current, finalText, interimText]
           .map((part) => part.trim()).filter(Boolean).join(' '));
@@ -1612,6 +1821,7 @@ export default function App() {
           stopVoiceConversation({ discard: true });
           setError('Microphone or speech access was blocked. Allow access in your browser and try again.');
         } else if (['no-speech', 'network', 'language-not-supported', 'service-not-allowed'].includes(event.error)) {
+          if (event.error !== 'no-speech') browserSpeechUnavailableRef.current = true;
           // Browser recognition depends on the browser's speech service and
           // may fail even when microphone capture works. Fall back to a local
           // recording sent to EVA's Whisper endpoint when this turn finishes.
@@ -1628,7 +1838,7 @@ export default function App() {
         clearSilenceTimer();
         setListening(false);
         recognitionRef.current = null;
-        const transcript = [speechBaseRef.current, speechFinalRef.current]
+        const transcript = [speechBaseRef.current, speechLatestRef.current || speechFinalRef.current]
           .map((part) => part.trim()).filter(Boolean).join(' ');
         setDraft(transcript);
         if (bargeIn && !transcript) {
@@ -1636,6 +1846,13 @@ export default function App() {
             if (speechPlaybackRef.current) startLiveDictation({ autoSend: true, bargeIn: true });
             else scheduleVoiceListening();
           }
+          return;
+        }
+        if (!bargeIn && isNewConversationPhrase(autoSend ? transcript : speechLatestRef.current || speechFinalRef.current)) {
+          setDraft('');
+          await finishVoiceTurnCapture({ discard: true, stopStream: true });
+          await startNewChat();
+          startVoiceConversation();
           return;
         }
         if (!transcript && recorderFallbackNeeded) {
@@ -1646,13 +1863,6 @@ export default function App() {
         }
         if (autoSend && !autoSendHandled) {
           autoSendHandled = true;
-          if (voiceModeRef.current && isNewConversationPhrase(transcript)) {
-            setDraft('');
-            await finishVoiceTurnCapture({ discard: true, stopStream: true });
-            startNewChat();
-            startVoiceConversation();
-            return;
-          }
           const requestedConversation = findConversationFromVoicePhrase(transcript);
           if (voiceModeRef.current && requestedConversation) {
             setDraft('');
@@ -1669,7 +1879,7 @@ export default function App() {
             return;
           }
           if (transcript.trim()) {
-            const audioFile = await finishVoiceTurnCapture({ stopStream: !voiceModeRef.current });
+            const audioFile = finishVoiceTurnCapture({ stopStream: !voiceModeRef.current });
             sendMessage(transcript, { fromVoice: true, audioFile });
           } else {
             await finishVoiceTurnCapture({ discard: true, stopStream: !voiceModeRef.current });
@@ -1703,7 +1913,7 @@ export default function App() {
   }
 
   function startVoiceConversation() {
-    if (voiceModeRef.current || busy) return;
+    if (voiceModeRef.current || busyRef.current) return;
     stopWakePhraseListener();
     voiceModeRef.current = true;
     setVoiceMode(true);
@@ -1712,6 +1922,7 @@ export default function App() {
   }
 
   function stopVoiceConversation({ discard = false, resumeWake = true } = {}) {
+    let captureCleanup;
     voiceModeRef.current = false;
     setVoiceMode(false);
     if (restartListeningTimerRef.current !== null) {
@@ -1734,6 +1945,7 @@ export default function App() {
       }
     }
     if (recorderRef.current?.state === 'recording') {
+      stopLiveTranscript();
       if (discard) recorderRef.current.onstop = null;
       recorderRef.current.stop();
       if (discard) {
@@ -1742,12 +1954,13 @@ export default function App() {
       }
     }
     if (discard) {
-      finishVoiceTurnCapture({ discard: true, stopStream: true });
+      captureCleanup = finishVoiceTurnCapture({ discard: true, stopStream: true });
       stopSilenceMonitor();
       setListening(false);
       setRecording(false);
     }
     if (resumeWake && wakeEnabledRef.current && !recognitionRef.current) scheduleWakePhraseListening();
+    return captureCleanup;
   }
 
   async function startAudioRecording() {
@@ -1769,15 +1982,36 @@ export default function App() {
       const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
       recorderRef.current = recorder;
       chunksRef.current = [];
+      const voiceTurn = voiceModeRef.current;
+      const draftBase = voiceTurn ? '' : draft.trim();
+      liveTranscriptStopRef.current = startLiveTranscript(stream, API_BASE, (text) => {
+        setDraft([draftBase, text].filter(Boolean).join(' '));
+      }, setError);
       recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
+        stopLiveTranscript();
         stopSilenceMonitor();
         const audio = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         const extension = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'm4a' : 'webm';
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
-        if (audio.size) {
-          sendAudio(new File([audio], `recording.${extension}`, { type: audio.type }))
+        if (audio.size && !voiceTurn) {
+          try {
+            const form = new FormData();
+            form.append('audio', audio, `recording.${extension}`);
+            const response = await fetch(`${API_BASE}/v1/transcribe`, { method: 'POST', body: form });
+            if (!response.ok) throw new Error('Could not finish transcribing the recording.');
+            const result = await response.json();
+            if (isNewConversationPhrase(result.transcription || '')) {
+              await startNewChat();
+              startVoiceConversation();
+            } else if (result.transcription?.trim()) {
+              setDraft([draftBase, result.transcription.trim()].filter(Boolean).join(' '));
+            }
+          } catch (error) { setError(error.message); }
+          if (wakeEnabledRef.current) scheduleWakePhraseListening();
+        } else if (audio.size) {
+          submitRecordedVoiceTurn(new File([audio], `recording.${extension}`, { type: audio.type }))
             .finally(() => {
               if (!voiceModeRef.current && wakeEnabledRef.current) scheduleWakePhraseListening();
             });
@@ -1813,13 +2047,13 @@ export default function App() {
   }
 
   wakeActionsRef.current = { startNewChat, startVoiceConversation, openConversation };
-  const visibleConversations = conversations
+  const visibleConversations = (accountToken && !accountReady ? [] : conversations)
     .map((conversation) => conversation.id === activeConversationId
       ? { ...conversation, messages }
       : conversation)
     .filter((conversation) => (
       conversation.messages.length > 0
-      || (showEmptyDraftInSpace && conversation.id === activeConversationId)
+      || conversation.id === activeConversationId
     ))
     .sort((first, second) => second.updatedAt - first.updatedAt);
   const searchQuery = spaceSearch.trim().toLowerCase();
@@ -2034,7 +2268,7 @@ export default function App() {
                     <button type="button" className="knowledge-add" disabled={documentBusy} onClick={() => knowledgeInputRef.current?.click()}><Paperclip size={13} /> Add</button>
                   </div>
                   <input ref={knowledgeInputRef} className="visually-hidden" type="file" accept=".txt,.md,text/plain,text/markdown" onChange={(event) => addKnowledgeDocument(event.target.files?.[0])} />
-                  {knowledgeDocuments.length ? <div className="knowledge-list">{knowledgeDocuments.map((doc) => <div className="knowledge-item" key={doc.id}><span title={doc.name}>{doc.name}</span><button type="button" onClick={() => removeKnowledgeDocument(doc.id)} aria-label={`Remove ${doc.name}`}><Trash2 size={13} /></button></div>)}</div> : <p className="knowledge-empty">{documentBusy ? 'Adding file…' : 'No files added yet.'}</p>}
+                  {knowledgeDocuments.length ? <div className="knowledge-list">{knowledgeDocuments.map((doc) => <div className="knowledge-item" key={doc.id}><span title={doc.name}>{doc.name}</span><button type="button" disabled={Boolean(deletingDocumentId)} onClick={() => removeKnowledgeDocument(doc.id)} aria-label={`Remove ${doc.name}`} title={deletingDocumentId === doc.id ? 'Removing file…' : `Remove ${doc.name}`}><Trash2 size={13} /></button></div>)}</div> : <p className="knowledge-empty">{documentBusy || deletingDocumentId ? 'Updating files…' : 'No files added yet.'}</p>}
                   {documentError && <p className="knowledge-error">{documentError}</p>}
                 </div>
               </div>
@@ -2066,7 +2300,7 @@ export default function App() {
                   </span>
                   <span className="voice-start-hint">{voiceMode ? 'STOP' : 'START'}</span>
                 </button>
-                <div className="voice-panel-footnote">Speak naturally <span>·</span> Say “new conversation” to start a fresh chat or “end conversation” to stop</div>
+                <div className="voice-panel-footnote">{!voiceMode && wakeEnabled ? 'Say “Hello EVA” to start listening' : 'Speak naturally'} <span>·</span> Say “new conversation” to start a fresh chat or “end conversation” to stop</div>
               </div>
             </div>
           ) : (
@@ -2081,6 +2315,15 @@ export default function App() {
                         ? <AssistantMessageContent content={message.content} />
                         : message.content}
                     </div>
+                    {message.role === 'assistant' && (
+                      <button
+                        type="button"
+                        className="message-speak-button"
+                        onClick={() => speakAssistantResponse(message.content)}
+                        aria-label="Play EVA’s reply aloud"
+                        title="Play reply aloud"
+                      ><AudioLines size={13} /><span>Listen</span></button>
+                    )}
                     {message.attachment && <span className="message-attachment-label"><Paperclip size={12} />{message.attachment.name}</span>}
                     {message.voice && <span className="voice-label"><AudioLines size={12} /> Voice message</span>}
                     {message.role === 'assistant' && message.affect?.adapted && (
@@ -2088,6 +2331,26 @@ export default function App() {
                         Emotion-aware reply: {responseStyleNames[message.affect.response_style] || 'personalized'}
                       </div>
                     )}
+                    {message.role === 'assistant' && message.verification?.status === 'potential_conflict' && (
+                      <div className="verification-note" title="NLI signals are approximate and do not prove whether a statement is true.">
+                        <strong>Contradiction detected</strong>
+                        {message.verification.revision_status === 'still_flagged' && <span>Still detected after one revision.</span>}
+                      </div>
+                    )}
+                    {message.role === 'assistant' && message.verification?.status === 'checked' && message.verification.claims_checked > 0 && (
+                      <div className="verification-note verification-note-quiet" title="NLI scores are approximate and do not prove factual correctness.">
+                        {message.verification.revision_status === 'completed' && 'Reply revised · '}
+                        {message.verification.verdict === 'entailment' && entailmentSummary(message.verification)}
+                        {message.verification.verdict === 'neutral' && nliSummary(message.verification)}
+                        {message.verification.verdict === 'mixed' && `Mixed · ${message.verification.verdict_counts.entailment} entailment, ${message.verification.verdict_counts.neutral} neutral`}
+                      </div>
+                    )}
+                    {message.role === 'assistant' && message.verification?.status === 'unavailable' && (
+                      <div className="verification-note verification-note-quiet" title="The reply was generated normally; the optional NLI check did not run.">
+                        Context check unavailable · reply delivered without NLI review
+                      </div>
+                    )}
+                    {message.role === 'assistant' && <EvidenceDetails verification={message.verification} />}
                     {message.role === 'assistant' && message.affect && (
                       <>
                         <div className="reply-feedback">
@@ -2151,14 +2414,15 @@ export default function App() {
               </div>
             )}
             <textarea
+              ref={composerInputRef}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }
               }}
-              placeholder={listening ? 'Listening… your words will appear here' : recording ? 'Recording… tap the stop button when you’re done' : 'Message EVA…'}
+              placeholder={listening || recording ? 'Listening… your words will appear here' : 'Message EVA…'}
+              readOnly={recording}
               rows={1}
-              disabled={recording}
               aria-label="Message EVA"
             />
             <div className="composer-actions">
@@ -2172,7 +2436,7 @@ export default function App() {
               <button type="submit" className="send-button" disabled={busy || !draft.trim() || recording || listening} aria-label="Send message"><Send size={16} /></button>
             </div>
           </form>
-          <div className="composer-footnote">{listening ? <span className="live-status"><i /> Listening live · pauses end each turn</span> : <span><Check size={12} /> {account ? 'Chats sync to your account' : 'Chat history saved in this browser'}</span>}<span>Enter to send · Shift + Enter for a new line</span></div>
+          <div className="composer-footnote">{listening || recording ? <span className="live-status"><i /> {recording ? 'Listening · local transcript updates in batches' : 'Listening live · pauses end each turn'}</span> : <span><Check size={12} /> {account ? 'Chats sync to your account' : 'Chat history saved in this browser'}</span>}<span>Enter to send · Shift + Enter for a new line</span></div>
         </div>
       </main>
       <input ref={fileInputRef} className="visually-hidden" type="file" accept=".wav,.mp3,.m4a,.ogg,.flac,.webm,.txt,.md,.csv,.json,.py,.js,.jsx,.ts,.tsx,.html,.css,.yaml,.yml,.xml,.log,.sh,.sql,.java,.c,.cpp,.h,.go,.rs,.php,.rb,.toml,.ini" onChange={(event) => handleMessageAttachment(event.target.files?.[0])} />
@@ -2207,7 +2471,7 @@ export default function App() {
             <div className="logout-account">
               <span className="logout-avatar" aria-hidden="true">{(account.email?.split('@')[0]?.replace(/[._-]+/g, ' ').split(' ').map((part) => part[0]).join('').slice(0, 2) || 'E').toUpperCase()}</span>
               <span className="logout-account-copy">
-                <strong>{account.email?.split('@')[0]?.replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) || 'EVA account'}</strong>
+                <strong>{accountDisplayName(account.email)}</strong>
                 <small>{account.email}</small>
               </span>
             </div>

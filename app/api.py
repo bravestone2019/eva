@@ -23,7 +23,12 @@ from starlette.responses import Response
 from app.main import EVA
 from app import account_store
 from engines.affect_engine import AFFECT_LABELS, VOICE_EMOTION_LABELS
+from engines.audio_engine import load_audio_file
+from engines.speech_engine import SpeechEngine
+from models.model_manager import model_manager
+from app.config import TARGET_SAMPLE_RATE
 from engines.rag_engine import RAGEngine
+from engines.safety_engine import SafetyEngine
 
 
 logger = logging.getLogger(__name__)
@@ -44,6 +49,7 @@ _eva: EVA | None = None
 _rag_engine = RAGEngine()
 _model_lock = Lock()
 _inference_lock = Lock()
+_tts_safety_engine = SafetyEngine()
 
 
 class ChatRequest(BaseModel):
@@ -211,7 +217,8 @@ def health() -> dict[str, str]:
 @app.get("/v1/documents")
 def list_documents() -> dict[str, Any]:
     """List private local text/Markdown files available to retrieval."""
-    return {"documents": _rag_engine.list_documents()}
+    with _inference_lock:
+        return {"documents": _rag_engine.list_documents()}
 
 
 @app.post("/v1/documents")
@@ -230,7 +237,8 @@ async def add_document(file: UploadFile = File(...)) -> dict[str, Any]:
     if not text:
         raise HTTPException(status_code=422, detail="The selected knowledge file is empty.")
     try:
-        document = _rag_engine.save_document(filename, text)
+        with _inference_lock:
+            document = _rag_engine.save_document(filename, text)
     except (OSError, ValueError) as error:
         raise HTTPException(status_code=500, detail="Could not save the knowledge file.") from error
     return {"success": True, "document": document}
@@ -238,8 +246,14 @@ async def add_document(file: UploadFile = File(...)) -> dict[str, Any]:
 
 @app.delete("/v1/documents/{document_id}")
 def remove_document(document_id: str) -> dict[str, bool]:
-    if not _rag_engine.delete_document(document_id):
-        raise HTTPException(status_code=404, detail="Knowledge file was not found.")
+    try:
+        with _inference_lock:
+            removed = _rag_engine.delete_document(document_id)
+    except OSError as error:
+        logger.exception("Could not remove knowledge file %s", document_id)
+        raise HTTPException(status_code=500, detail="Could not remove the knowledge file from disk.") from error
+    if not removed:
+        raise HTTPException(status_code=404, detail="Knowledge file was not found or has already been removed.")
     return {"success": True}
 
 
@@ -342,6 +356,36 @@ async def stream_affect(websocket: WebSocket) -> None:
             return
 
 
+@app.post("/v1/transcribe")
+async def transcribe_audio(audio: UploadFile = File(...)) -> dict[str, str]:
+    """Transcribe a short microphone recording without generating a reply."""
+    suffix = Path(audio.filename or "recording.webm").suffix.lower()
+    if suffix not in {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm"}:
+        raise HTTPException(status_code=415, detail="Upload a supported audio file.")
+    content = await audio.read(8 * 1024 * 1024 + 1)
+    if len(content) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Recording is too large.")
+    with NamedTemporaryFile(suffix=suffix, delete=False) as temporary_file:
+        temporary_file.write(content)
+        input_path = temporary_file.name
+
+    def transcribe():
+        with _inference_lock:
+            with _model_lock:
+                if model_manager.whisper_model is None:
+                    model_manager.load_whisper()
+            waveform, _ = load_audio_file(input_path, sample_rate=TARGET_SAMPLE_RATE)
+            return SpeechEngine(model_manager).transcribe(waveform)
+
+    try:
+        return {"transcription": await run_in_threadpool(transcribe)}
+    except Exception as error:
+        logger.exception("Microphone transcription failed")
+        raise HTTPException(status_code=503, detail="Local speech recognition is unavailable.") from error
+    finally:
+        Path(input_path).unlink(missing_ok=True)
+
+
 @app.post("/v1/voice")
 async def process_voice(
     audio: UploadFile = File(...),
@@ -410,17 +454,20 @@ def process_chat(request: ChatRequest) -> dict[str, Any]:
                 f"[Source: {document['metadata'].get('source', 'local document')}]\n{document['text']}"
                 for document in retrieved
             )
-            response = eva.llm_engine.generate(
+            response, verification = eva.generate_response(
                 user_message=message,
                 conversation_history=request.history,
+                retrieved=retrieved,
                 rag_context=rag_context,
                 response_style=affect["response_style"],
             )
+            verification["retrieval"] = RAGEngine.describe_retrieval(retrieved)
         return {
             "success": True,
             "message": message,
             "response": response,
             "affect": affect,
+            "verification": verification,
         }
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error)) from error
@@ -489,17 +536,20 @@ async def process_voice_turn(
                 f"[Source: {document['metadata'].get('source', 'local document')}]\n{document['text']}"
                 for document in retrieved
             )
-            response = eva.llm_engine.generate(
+            response, verification = eva.generate_response(
                 user_message=request.message.strip(),
                 conversation_history=request.history,
+                retrieved=retrieved,
                 rag_context=rag_context,
                 response_style=affect["response_style"],
             )
+            verification["retrieval"] = RAGEngine.describe_retrieval(retrieved)
         return {
             "success": True,
             "message": request.message.strip(),
             "response": response,
             "affect": affect,
+            "verification": verification,
         }
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error)) from error
@@ -514,6 +564,10 @@ async def synthesize_speech(request: SpeechRequest) -> Response:
     if not text:
         raise HTTPException(status_code=422, detail="Text cannot be blank.")
 
+    safety = _tts_safety_engine.check_assistant_response(text)
+    if not safety["safe"]:
+        text = _tts_safety_engine.safe_response(safety["category"])
+
     try:
         communicator = edge_tts.Communicate(text, voice="en-US-AriaNeural")
         audio = bytearray()
@@ -524,4 +578,5 @@ async def synthesize_speech(request: SpeechRequest) -> Response:
             raise RuntimeError("Speech service returned no audio.")
         return Response(content=bytes(audio), media_type="audio/mpeg")
     except Exception as error:
+        logger.exception("Edge TTS synthesis failed")
         raise HTTPException(status_code=502, detail="Speech generation is unavailable.") from error

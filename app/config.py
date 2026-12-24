@@ -88,6 +88,16 @@ AFFECT_CONFIDENCE_THRESHOLD = float(
     os.getenv("EVA_AFFECT_CONFIDENCE_THRESHOLD", "0.55")
 )
 
+# NLI is loaded lazily on CPU only when a reply has evidence to check. This
+# keeps the model from competing with EVA's language model for GPU memory.
+NLI_MODEL_NAME = os.getenv(
+    "EVA_NLI_MODEL", "cross-encoder/nli-deberta-v3-base"
+)
+NLI_SIGNAL_THRESHOLD = float(os.getenv("EVA_NLI_SIGNAL_THRESHOLD", "0.70"))
+NLI_REVISION_SUPPORT_THRESHOLD = float(
+    os.getenv("EVA_NLI_REVISION_SUPPORT_THRESHOLD", "0.50")
+)
+
 # Qwen is public (unlike some Gemma checkpoints) and runs well in Kaggle's
 # free T4/P100 GPUs when loaded in 4-bit mode.  Override it with EVA_LLM_MODEL
 # if you already have another Hugging Face model available.

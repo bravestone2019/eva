@@ -107,12 +107,20 @@ class RAGEngine:
     def delete_document(self, document_id):
         if not re.fullmatch(r"[0-9a-f]{32}", document_id):
             return False
-        matches = list(self.document_dir.glob(f"{document_id}__*"))
-        if not matches:
+        if not self.document_dir.exists():
             return False
+        matches = [
+            path for path in self.document_dir.iterdir()
+            if path.is_file()
+            and path.name.startswith(f"{document_id}__")
+            and path.suffix.lower() in SUPPORTED_SUFFIXES
+        ]
+        removed = 0
         for path in matches:
-            if path.is_file() and path.suffix.lower() in SUPPORTED_SUFFIXES:
-                path.unlink()
+            path.unlink()
+            removed += 1
+        if not removed:
+            return False
         self.reload_documents()
         return True
 
@@ -127,6 +135,7 @@ class RAGEngine:
             return []
         texts = [document["text"] for document in self.documents]
         scores = None
+        score_type = "tfidf_cosine"
         try:
             from sklearn.feature_extraction.text import TfidfVectorizer
             from sklearn.metrics.pairwise import cosine_similarity
@@ -135,6 +144,7 @@ class RAGEngine:
             matrix = vectorizer.fit_transform(texts + [query])
             scores = cosine_similarity(matrix[-1], matrix[:-1]).ravel()
         except (ImportError, ValueError):
+            score_type = "term_count"
             terms = re.findall(r"[\w']+", query.lower())
             scores = [self._fallback_score(terms, text) for text in texts]
 
@@ -146,7 +156,22 @@ class RAGEngine:
             results.append({
                 **self.documents[index],
                 "score": round(float(score), 4),
+                "score_type": score_type,
             })
             if len(results) >= top_k:
                 break
         return results
+
+    @staticmethod
+    def describe_retrieval(retrieved):
+        return [
+            {
+                "source": item.get("metadata", {}).get("source", "local document"),
+                "chunk": item.get("metadata", {}).get("chunk"),
+                "chunks": item.get("metadata", {}).get("chunks"),
+                "score": item.get("score"),
+                "score_type": item.get("score_type", "tfidf_cosine"),
+                "text": item.get("text", ""),
+            }
+            for item in retrieved or []
+        ]
