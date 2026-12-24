@@ -1,0 +1,307 @@
+EMOTIONS: HISTORY, PSYCHOLOGY, AND CURRENT TECHNOLOGY
+Knowledge file for EVA Retrieval-Augmented Generation (RAG) and Natural Language Inference (NLI)
+Prepared: 28 October 2026
+
+PURPOSE AND READING NOTE
+This document is an educational reference about emotion, how researchers model it, how software estimates emotional cues, and how EVA can use those estimates responsibly. It is a knowledge source for retrieval, not a diagnostic guide or a claim that a machine can know a person's private inner state. The scientific field contains active disagreements: the theories below are influential ways to organize evidence, not one universally accepted final answer.
+
+When a section describes an AI prediction, read “the model estimates a pattern associated with a label in its training data,” not “the model has discovered what a person truly feels.” A person's own description of their experience is important evidence and should not be overridden by a classifier.
+
+CONTENTS
+1. What emotion means
+2. Emotion and related concepts
+3. A short history of emotion research
+4. Major theories and models
+5. How emotion is expressed and perceived
+6. How emotion-estimation technology works
+7. Modern machine-learning approaches
+8. Multimodal emotion systems
+9. Datasets and annotation
+10. Evaluation and training practices
+11. Limits, failure modes, and responsible use
+12. Applying emotion knowledge in EVA
+13. Glossary
+14. Sources
+
+1. WHAT EMOTION MEANS
+An emotion is a context-sensitive set of processes associated with how a person appraises a situation and responds to it. Depending on the theory and measurement method, researchers may study felt experience, attention and interpretation, bodily changes, facial or vocal expression, and readiness to act. These parts can be related without being identical. A person may feel one thing, show little of it, use a socially expected expression, or have a voice pattern that a listener interprets differently.
+
+Examples of emotion words include joy, sadness, anger, fear, disgust, surprise, guilt, pride, relief, and curiosity. The exact list and boundaries vary across theories, languages, cultures, contexts, and annotation schemes. Emotion words are useful labels, but they do not divide every human experience into perfectly separate boxes.
+
+Emotions can influence attention, memory, decisions, communication, and action. They can help signal that something matters, support social coordination, or prepare a response. They are not automatically rational or irrational, good or bad. The same emotion can be useful in one situation and unhelpful in another.
+
+An emotional episode can change over time, mix with other feelings, intensify or fade, and be affected by fatigue, health, stress, environment, personal history, and the meaning a person assigns to events. A single sentence or short audio clip therefore provides only a narrow sample.
+
+2. EMOTION AND RELATED CONCEPTS
+Affect is a broad umbrella term for feeling-related states and dimensions. In some research it refers to pleasantness and activation; in other work it includes emotions, moods, and preferences.
+
+Sentiment is an expressed positive, negative, or neutral evaluation, commonly estimated from text. Sentiment is not the same as emotion. “I hate that this happened, but I’m relieved you are safe” contains negative and positive evaluations and may express several emotions at once.
+
+Mood usually refers to a more diffuse state that may last longer than a brief emotional reaction and may not have one clear cause. A model seeing a short message cannot reliably infer a person's mood over time.
+
+Stress can refer to a demand-response process or to a person's reported strain. Stress is not one basic emotion. A person can experience stress together with fear, anger, sadness, determination, or no clearly named emotion.
+
+Arousal describes activation or energy, not whether the experience is positive or negative. High arousal may occur with excitement, anger, fear, exercise, caffeine, or urgency. Low arousal may occur with calmness, fatigue, sadness, or boredom.
+
+Valence describes pleasantness or unpleasantness. Positive valence is not identical to happiness; negative valence is not identical to sadness. Both are simplified summaries of a richer experience.
+
+Dominance or control describes how much agency or control a person feels in a situation. It is a model dimension, not a directly observable personality trait. Different papers use related terms such as dominance, control, or power differently.
+
+Emotion recognition in computing is better described as emotion-cue estimation or emotion classification. Software observes measurable input and predicts labels or scores. It does not directly observe subjective experience.
+
+3. A SHORT HISTORY OF EMOTION RESEARCH
+People have discussed passions and feelings in philosophy for centuries. Modern scientific study gradually connected emotion to bodily processes, cognition, behavior, social interaction, and evolution. There is no single date when the study of emotion began.
+
+Charles Darwin’s 1872 work, The Expression of the Emotions in Man and Animals, compared expressive behavior across humans and other animals and raised questions about evolution, communication, and shared expression. Darwin’s work influenced later debates about which emotional expressions are biologically prepared and which are shaped by context and culture.
+
+In 1884, William James proposed what is now commonly called James-Lange theory: after perceiving an event, bodily changes occur and the felt experience of those changes contributes to emotion. A simplified example is “I notice trembling and interpret the situation as fear.” The theory placed bodily feedback near the center of emotional experience; it did not settle every question about how body and feeling interact.
+
+In the early twentieth century, Walter Cannon and Philip Bard advanced a different account. In simplified Cannon-Bard descriptions, an event can produce the experience of emotion and bodily response in parallel, rather than the person needing to notice a particular bodily change first. Later research refined and challenged simple versions of both accounts.
+
+In 1962, Stanley Schachter and Jerome Singer proposed a two-factor account: physiological arousal and a person's interpretation of the situation can jointly influence the emotion label or experience. This highlighted that similar bodily activation may be interpreted differently depending on context. The original experiments and the theory’s generality have been debated, but the idea remains influential in discussions of interpretation and context.
+
+By the late twentieth century, appraisal theories emphasized that how a person evaluates an event—such as whether it is relevant, controllable, expected, or harmful—helps shape an emotional response. Different appraisal theories provide different details; they should not be treated as one identical model.
+
+Paul Ekman and collaborators argued for a set of basic emotions and studied patterns of facial expression, including evidence for some cross-cultural similarities. Basic-emotion accounts influenced psychology, communication, and computer vision. Researchers continue to debate how universal, distinct, and context-independent specific expressions and categories really are.
+
+James Russell’s 1980 circumplex model represented affective concepts in a two-dimensional space organized largely by valence and arousal. Pleasant-high-arousal states and unpleasant-high-arousal states differ in valence while both can have high activation. The model is useful for representing affective similarities, but it does not mean every person’s experience fits one fixed chart.
+
+Rosalind Picard’s 1997 book Affective Computing helped establish affective computing as a recognizable research area: computing systems that can sense, interpret, or express affective signals. The field includes emotion-related interaction and adjacent tasks such as engagement, stress, and social signal processing. Those tasks must not be conflated.
+
+In the 2000s and 2010s, larger annotated datasets and machine learning made automatic analysis of text, voice, face, and physiology more common. Deep neural networks and later Transformer models learned representations from data rather than relying only on manually designed features. This improved pattern recognition in many benchmarks while leaving real-world generalization, interpretation, privacy, and validity unresolved.
+
+Current research includes self-supervised speech representations, multimodal models, conversational-context modeling, personalized and adaptive systems, uncertainty estimation, and efforts to evaluate performance across speakers, languages, and environments. A newer model architecture does not by itself establish that a system can reliably identify a person’s actual emotion.
+
+4. MAJOR THEORIES AND MODELS
+4.1 Discrete or basic-emotion approaches
+These approaches use named categories such as anger, fear, sadness, joy, disgust, or surprise. Some theories propose a limited set of relatively basic emotion families with characteristic patterns. A classifier trained this way predicts one or more predefined categories. Strengths include familiar labels and straightforward reporting. Weaknesses include forced category boundaries, disagreement about the label set, and difficulty representing mixtures, subtle states, or experiences outside the training taxonomy.
+
+4.2 Dimensional approaches
+Dimensional models represent affect as values along continuous axes rather than only as named categories. Common axes include valence and arousal; some systems add dominance. This can represent gradual changes and distinguish “pleasant but calm” from “pleasant and excited.” A continuous score is still a model summary, not a measurement of an objective emotional substance. Different studies can define scales differently.
+
+4.3 Appraisal approaches
+Appraisal accounts emphasize a person’s interpretation of an event. Relevant questions can include: Is this important to a goal? Is it expected? Who caused it? Can the person cope with it? Is it fair? These interpretations may help explain why the same event can lead to different responses in different people. In software, appraisals are inferred from language and context, not directly read from the mind.
+
+4.4 Constructionist approaches
+Constructionist theories emphasize that the brain uses past experience, concepts, bodily signals, and the current situation to make meaning. Emotion categories are not necessarily fixed readouts from one universal bodily fingerprint. These theories highlight context, learning, and cultural concepts. They are an active part of scientific debate, not a reason to dismiss all measurement.
+
+4.5 Component and process approaches
+Some models describe emotion as a coordinated process involving appraisal, subjective feeling, physiology, expression, attention, and action tendency. The components can change at different speeds and need not always agree. This is useful for designing systems that keep “what words were used,” “what vocal cues were present,” and “what the user reports” separate instead of collapsing them into one unquestioned label.
+
+No one of these approaches is a universal API for human experience. A project must state what it means by “emotion,” which labels or dimensions it measures, how the labels were collected, and what conclusions it permits.
+
+5. HOW EMOTION IS EXPRESSED AND PERCEIVED
+Language can explicitly name a feeling (“I’m worried”), describe events associated with a feeling, or imply emotion through tone, wording, punctuation, slang, or context. Text alone loses pitch, timing, volume, pauses, and many situational cues. Sarcasm and humor can invert literal wording.
+
+Voice carries linguistic content and non-linguistic acoustic cues. Potentially relevant measurements include pitch and pitch movement, loudness, speaking rate, pauses, voice quality, spectral characteristics, and rhythm. These cues are not unique emotion signatures. High volume can result from a noisy room; fast speech can reflect habit, excitement, urgency, or language fluency; a flat-sounding voice can be ordinary for a speaker.
+
+Facial movements and posture may communicate information, but the same movement can occur for different reasons. A smile can communicate pleasure, politeness, discomfort, social affiliation, or simply be posed. A camera-based system also encounters lighting, camera angle, occlusion, cultural conventions, disability, and privacy constraints.
+
+Physiological sensors can measure signals such as heart rate, skin conductance, breathing, or temperature. These signals can change with emotion but also with physical activity, illness, environment, medication, and many other factors. They are not emotion labels on their own.
+
+Context includes the current topic, earlier turns, the relationship between speakers, cultural norms, the environment, and what the speaker says they mean. Context can help interpretation but can also bias a model if it assumes too much.
+
+6. HOW EMOTION-ESTIMATION TECHNOLOGY WORKS
+A typical supervised classification system has these stages:
+1. Define the task and label set. For example, decide whether the task is sentiment, emotion classes, or valence/arousal prediction.
+2. Collect examples and annotations that match the intended use.
+3. Convert input to a model representation: tokens for text, acoustic frames or embeddings for audio, image features for video, or synchronized representations for multiple channels.
+4. Train a model to map those representations to labels or numeric values.
+5. At inference time, run new input through the model and get scores.
+6. Apply a decision rule, calibration, or abstention policy, then use the result in an application.
+7. Evaluate on held-out speakers and realistic conditions, then monitor failures and drift.
+
+A model score such as 0.72 is often a softmax output or another normalized score. It is not automatically a 72 percent chance that the person truly feels that emotion. Calibration tests whether scores correspond to empirical correctness on a relevant dataset. Even a well-calibrated score on one test set may not remain calibrated for new speakers, languages, microphones, or domains.
+
+A classifier can be single-label, selecting one class, or multi-label, allowing several labels for one input. Emotion often overlaps, so multi-label methods can better reflect annotation choices. Regression models can estimate continuous dimensions such as valence or arousal. Sequence models can track changes over time. The chosen output should match the data and product need.
+
+6.1 Text emotion analysis
+Older systems used emotion word lists, sentiment lexicons, keyword rules, and bag-of-words features. These are easy to inspect but miss context, negation, slang, and implicit meanings. Classical machine-learning systems used features such as word counts or character n-grams with logistic regression, support vector machines, or tree models. Neural language models learn richer context-sensitive word representations. Transformer encoders such as BERT-style models can be fine-tuned for emotion categories. Large language models can also be prompted to classify or explain text, but their output can vary with prompts and may be overly confident. A dedicated classifier and an LLM answer generator have different roles.
+
+Text models can misread “Great, another delay” as positive if they rely on the word “great.” They can misread quoted speech, jokes, cultural expressions, or a user discussing an emotion rather than experiencing it. Emotion labels from social media may not transfer to private support conversations.
+
+6.2 Speech emotion analysis
+A traditional speech pipeline divides audio into short overlapping frames, calculates acoustic features, and classifies a clip or sequence. Features can include Mel-frequency cepstral coefficients (MFCCs), pitch, energy, spectral shape, voice quality, and timing. A CNN can learn local patterns in spectrograms or frame sequences. An RNN processes ordered frames; LSTM and GRU variants were designed to carry information across longer sequences than a basic recurrent unit. These methods can learn useful patterns but depend heavily on data quality, speaker diversity, and evaluation design.
+
+Modern audio systems may use learned speech embeddings from deep encoders. Self-supervised models such as wav2vec 2.0 learn representations from large amounts of unlabeled speech and can then be fine-tuned for a task with labeled examples. The speech representation is not automatically an emotion detector: a task-specific classifier and suitable labels are still needed. A model pretrained for transcription, speaker recognition, or general speech features should not be assumed to recognize emotion accurately without testing.
+
+A practical streaming system can analyze rolling audio windows. Smoothing predictions across windows reduces jitter, but too much smoothing delays real changes. Short windows respond quickly but may not contain enough evidence. Longer windows provide context but can combine different emotional moments. The system should account for silence, speech activity, noise, clipping, language, and microphone differences.
+
+6.3 Video and facial-action analysis
+Computer-vision systems may detect face landmarks, facial action units, head movement, or learned visual features. They can classify expressions represented in a dataset. Facial-action detection is an observable task; inferring a private emotional state is a stronger and less certain claim. Appearance, lighting, pose, occlusion, camera placement, and demographic differences affect performance.
+
+6.4 Physiological and wearable analysis
+Sensors can provide physiological measurements such as electrodermal activity, heart-rate variability, respiration, or electroencephalography. Models may associate patterns with labels collected in an experiment. These measures can be intrusive and highly confounded by health, movement, devices, medication, and environment. A wearable signal is evidence about a measured process, not proof of one emotion.
+
+7. MODERN MACHINE-LEARNING APPROACHES
+Classical feature-based machine learning remains useful when data are limited, compute is constrained, and explainable features matter. Typical classifiers include logistic regression, support vector machines, random forests, and gradient-boosted trees. Their performance depends on feature engineering and validation.
+
+CNNs learn local patterns and are used with spectrograms, text embeddings, and image data. RNN, LSTM, and GRU systems explicitly process a sequence in order, making them useful for temporal signals such as speech. Transformers use attention to combine information across positions and are common in modern language and speech models. These families are tools, not a guarantee of reliable inference; selection should be determined by held-out evaluation, latency, memory, robustness, and privacy needs.
+
+Self-supervised pretraining uses large amounts of data without requiring emotion labels for every example. A model learns useful representations from raw or partially labeled input, then is fine-tuned for emotion estimation. This can reduce the amount of task-specific annotation needed, but emotion labels and representative evaluation remain necessary.
+
+Multimodal learning combines modalities such as words, voice, video, and physiology. Early fusion combines features before prediction; late fusion combines modality-level scores; cross-attention or other learned fusion can model interactions. Fusion may help when modalities provide complementary evidence, but it can also fail when one channel is noisy, unavailable, or misleading. A robust system should know when to ignore a broken channel or report uncertainty.
+
+Generative systems can produce natural language about an emotion estimate, but generation is not the same as measurement. An LLM may explain a label fluently without having stronger evidence. Keep classifier evidence, the language model’s response, and user-reported feelings distinct.
+
+8. MULTIMODAL EMOTION SYSTEMS
+A multimodal system may combine text semantics, audio acoustics, video, conversation context, and physiological signals when available and consented. Fusion can be useful because modalities sometimes complement one another. For example, words may explicitly state “I’m fine” while vocal cues sound strained. That mismatch does not prove that the user is hiding a feeling; it only means the channels differ. The system should not accuse the user of inconsistency. It can ask a neutral question or respond to the spoken words while offering support.
+
+A good fusion design tracks which sources are available, their confidence, timestamps, and reliability. It can abstain when evidence is weak, conflicting, or outside the conditions it was trained on. It should avoid replacing missing audio with fabricated certainty. It should separate stable user preferences from momentary emotional cues.
+
+9. DATASETS AND ANNOTATION
+A dataset is not simply a collection of files. It has a target definition, population, recording method, label process, language and cultural scope, consent and license conditions, train/test partition rules, and known biases. These factors determine what claims a model can reasonably support.
+
+Emotion labels may come from the actor’s intended performance, the speaker’s self-report, an observer’s perception, an expert annotator, a physiological proxy, or a consensus among multiple raters. These sources answer different questions. “The actor was instructed to sound angry” is not the same as “independent listeners perceived anger,” and neither is identical to “the speaker reported feeling anger.” A dataset should say which kind of label it contains.
+
+Common public research examples include:
+- RAVDESS: an audiovisual dataset of acted speech and song by 24 actors. Its speech conditions include calm, happy, sad, angry, fearful, surprised, disgusted, and neutral expressions. It is useful for controlled experiments; acted performances do not fully represent spontaneous conversation.
+- CREMA-D: 7,442 audiovisual clips from 91 actors, with six emotion categories and crowd-sourced perceptual ratings across audio, video, and audio-video conditions. Ratings include ambiguity and intensity information. It is a valuable perception dataset but is still based on acted expressions.
+- IEMOCAP: a multimodal dyadic interaction corpus designed for studying emotion in interactive speech, with scripted and improvised material and multiple annotation types. It offers dialogue context but remains a laboratory corpus with a limited speaker population.
+- GoEmotions: 58,000 manually annotated English Reddit comments labeled across 27 emotion categories or neutral. It is a text dataset, not a speech dataset, and its social-media domain limits how directly it generalizes to live voice conversations.
+- EMOVOME: a research resource of spontaneous Spanish voice messages with discrete and dimensional emotion annotations. It illustrates the value and difficulty of obtaining naturalistic conversational data; language and sampling limits still apply.
+
+Dataset licenses and terms vary. Always read the original dataset page and license before downloading, training, redistributing, or using a model commercially. Data being publicly accessible does not automatically mean every use is permitted.
+
+Useful annotation practice includes multiple annotators, clear label definitions, examples for ambiguous labels, language and dialect metadata, recording-condition metadata, and separation of reported feeling from perceived expression. Preserve an “uncertain,” “mixed,” or “other” option where appropriate. Forcing every example into one class creates false certainty.
+
+10. EVALUATION AND TRAINING PRACTICES
+Split data by speaker, not just by audio clip. If recordings from the same person appear in both training and test data, a model can learn a speaker’s voice characteristics and appear more general than it is. For dialogue, keep related sessions together as well. Use a locked test set that is not repeatedly used to tune thresholds or choose models.
+
+Evaluate both in-domain and out-of-domain performance. In-domain evaluation asks how well the model works on data similar to its training source. Cross-corpus evaluation tests transfer to another dataset. Real-world evaluation should include speakers, languages, microphones, background conditions, and speaking styles relevant to the application.
+
+Useful metrics include:
+- Confusion matrix: shows which labels are confused with which others.
+- Per-class precision: among examples predicted as a label, how many were labeled that way in the reference data?
+- Per-class recall: among reference examples with a label, how many did the model find?
+- F1: a combined measure of precision and recall.
+- Macro-F1: averages class-level F1 so rare classes count equally with common ones.
+- Unweighted average recall (UAR): averages recall across classes and is useful for imbalanced emotion data.
+- Accuracy: fraction of all examples classified correctly; it can hide poor performance on minority classes.
+- Calibration metrics: check whether confidence scores correspond to observed correctness.
+- Coverage versus error: evaluate how often the system answers versus abstains and how errors change at different thresholds.
+- Latency and resource use: measure end-to-end delay, CPU/GPU memory, battery, and real-time behavior.
+
+Report dataset size, split method, label definitions, class counts, confidence intervals where possible, and exact checkpoint and preprocessing settings. Compare against simple baselines. A high score on an acted dataset does not establish that a system can recognize everyday emotion. A low score can still be informative: it may show that uncertainty and restrained response adaptation are needed.
+
+For a voice assistant, test the complete pipeline. ASR mistakes can change the text classifier’s input; VAD can remove a word; diarization can assign a line to the wrong speaker; a second-by-second model can flicker; a fusion stage can overweight one modality; and a language model can turn a tentative label into an overly confident statement. Measure each component and the end-to-end experience.
+
+11. LIMITS, FAILURE MODES, AND RESPONSIBLE USE
+Emotion is not directly visible to a machine. It is a theoretical and personal construct inferred from incomplete observations. A model’s labels describe its learned association with annotations; they are not an objective reading of a person’s mind.
+
+Expression varies by person and culture. Some people express emotion subtly; others use a wide vocal range. Neurodivergence, disability, speech disorders, accent, age, gender presentation, social setting, second-language use, and personal communication style can change signals. Models may learn demographic or recording artifacts as shortcuts.
+
+Acted datasets can exaggerate expressions and use a narrow set of speakers or phrases. Natural speech may be quieter, mixed, masked, or ambiguous. Performance can drop when moving from one corpus, language, device, or recording environment to another. This is called domain shift.
+
+Class imbalance can cause a model to overpredict frequent categories. Label disagreement means some examples have no single obvious answer. Translating labels between taxonomies can lose meaning. “Excited” is not always interchangeable with “happy”; “neutral” may mean no strong cue, missing information, or an annotator’s default.
+
+Audio preprocessing can remove evidence or introduce artifacts. Noise reduction, normalization, resampling, and voice-activity detection should be validated with downstream tasks. Transcription errors can distort text emotion estimation. Speaker identity and vocal characteristics can be accidentally memorized.
+
+Emotion adaptation can feel helpful if it is subtle, optional, and easy to correct. It can feel patronizing or manipulative if the assistant labels the user, over-personalizes, or claims to know their internal state. A conservative design uses the estimate to adjust delivery—not to make diagnoses, infer hidden traits, rank people, or make high-impact decisions.
+
+Voice and facial data can be sensitive. Collect only what is needed, explain what is processed, use consented data, limit retention, protect access, allow deletion, and avoid training on private conversations without explicit informed permission. Consider on-device processing where practical. Provide a non-adaptive mode or a way to correct the assistant.
+
+A trustworthy system should be valid for its intended setting, reliable under realistic conditions, transparent about its limits, privacy-aware, fair across relevant groups, and monitored after deployment. These are lifecycle responsibilities rather than one-time model checks.
+
+12. APPLYING EMOTION KNOWLEDGE IN EVA
+EVA is a voice-first conversational assistant. The project’s described architecture has included automatic speech recognition, text and voice affect estimation, language-model response generation, retrieval of user-provided knowledge, NLI-based response checks, and text-to-speech. Exact active models and configuration can change between versions; check the current code and runtime settings before claiming that a model is enabled.
+
+A responsible emotion-aware interaction pipeline can be described as:
+1. Receive a user message through text or microphone.
+2. If audio is used, process it and transcribe it for semantic understanding. Preserve the audio channel separately when voice affect analysis is enabled.
+3. Estimate text cues and acoustic cues using task-specific models. Return the predicted label or dimensions, model score, source, and uncertainty.
+4. Align the label taxonomy. If models use different categories, map only well-defined labels and preserve “unknown,” “mixed,” or “uncertain.” Do not map unrelated categories merely to force agreement.
+5. Fuse sources cautiously. Compare confidence and source quality; if they conflict, abstain or use a neutral response style. A classifier score is not the user’s self-report.
+6. Choose response behavior that changes the assistant’s communication style rather than asserting the user’s state. For example, when the user directly says they are frustrated, be concise, acknowledge the difficulty, address the request, and avoid unnecessary follow-up questions. When the system only estimates frustration, use a calm and concise style without saying “you are frustrated.”
+7. Generate the answer with the language model using the user’s request, relevant conversation context, and retrieved passages when appropriate.
+8. Use RAG to retrieve knowledge passages. RAG can provide definitions and sourced explanations, but retrieval quality depends on indexing, chunking, ranking, and the uploaded document’s quality. It does not independently guarantee truth.
+9. Use NLI as a limited text-pair check. An NLI classifier compares a premise with a hypothesis and estimates whether the hypothesis is entailed, contradicted, or neither supported nor contradicted (neutral). In EVA, a retrieved passage can be the premise and a reply claim the hypothesis. “Neutral” means the passage does not settle the claim; it does not mean the claim is false. NLI does not estimate emotion, verify every fact, or prove a response correct. It can make mistakes, especially on numbers, temporal statements, long passages, negation, and claims requiring outside knowledge.
+10. Speak the final response once, using the selected TTS voice and interaction settings. Avoid duplicate audio playback paths.
+11. Keep user correction and consent preferences explicit. Do not silently treat one mistaken prediction as durable personal truth.
+
+The component roles are different:
+- Emotion classifier: estimates a label or dimensions from input.
+- ASR: estimates spoken words from audio; it does not identify emotion by itself.
+- LLM: generates language; fluent output is not proof of emotional understanding.
+- RAG: retrieves passages and provides context for generation.
+- NLI: estimates a relation between two text passages; it is a consistency/support signal, not a complete fact checker.
+- TTS: converts text to speech; voice quality does not establish empathy or correctness.
+
+Practical EVA response rules:
+- Prefer the user’s direct statement over an uncertain classifier estimate.
+- Say “I may be misreading the tone” only when useful, and invite correction without demanding it.
+- Do not say “I know you feel…” based solely on text, voice, face, or physiology.
+- For uncertain or conflicting estimates, use a respectful neutral style.
+- Use emotion labels to make responses easier to receive, not to make decisions about the user.
+- For frustration, prioritize the direct answer, next step, and concise explanation; limit unnecessary follow-up questions.
+- For sadness or distress, acknowledge what the user said and ask what kind of help they want; do not diagnose.
+- For excitement, match positive energy moderately without assuming the user wants more intensity.
+- For neutral or uncertain input, answer normally and let the user guide the tone.
+
+13. GLOSSARY
+Affective computing: computing systems designed to sense, interpret, or express affective signals.
+Affect: broad term for feeling-related states or dimensions.
+Appraisal: a person’s evaluation of an event’s meaning or relevance.
+Arousal: activation or energy dimension; not a synonym for positive emotion.
+Calibration: agreement between predicted confidence and actual correctness frequency on evaluation data.
+Class imbalance: unequal counts of examples across labels.
+Domain shift: change between the data used for training and the data encountered in deployment.
+Emotion cue: an observable word, sound, expression, or measurement that may be associated with emotion.
+Emotion classifier: a model that maps input to emotion-related categories or scores.
+Entailment: in NLI, the hypothesis follows from the premise according to the model’s learned task.
+Neutral (NLI): the premise neither entails nor contradicts the hypothesis; evidence is insufficient to determine the relation.
+Contradiction (NLI): the premise conflicts with the hypothesis according to the model’s learned task.
+Macro-F1: average of class-level F1 scores, giving each class equal weight.
+Multimodal: involving more than one input type, such as text and audio.
+Naturalistic data: material collected in ordinary or relatively realistic settings rather than fully acted laboratory conditions.
+RAG: retrieval-augmented generation; retrieve relevant documents and provide them as context to a generative model.
+Self-report: a person’s report of their own experience.
+Softmax: a function often used to convert model logits into normalized class scores; the scores still need calibration.
+Speech prosody: rhythm, pitch, stress, timing, loudness, and related features of spoken language.
+UAR: unweighted average recall; average recall over classes, so class frequency does not determine each class’s contribution.
+Valence: pleasantness/unpleasantness dimension of affect.
+
+14. SOURCES
+The following papers and official resources support the historical, technical, and dataset descriptions. Direct URLs are included so the file remains useful when indexed or opened outside EVA.
+
+[1] James, W. (1884). “What is an Emotion?” Mind, 9(34), 188–205. https://doi.org/10.1093/mind/os-ix.34.188
+Accessible text: https://www.yorku.ca/pclassic/James/emotion.htm
+
+[2] Ekman, P. (1992). “An Argument for Basic Emotions.” Cognition and Emotion, 6(3–4), 169–200. https://doi.org/10.1080/02699939208411068
+
+[3] Russell, J. A. (1980). “A Circumplex Model of Affect.” Journal of Personality and Social Psychology, 39(6), 1161–1178. https://doi.org/10.1037/h0077714
+
+[4] Picard, R. W. (1997). Affective Computing. MIT Press. https://mitpress.mit.edu/9780262661157/affective-computing/
+
+[5] Demszky, D. et al. (2020). “GoEmotions: A Dataset of Fine-Grained Emotions.” Proceedings of ACL 2020, 4040–4054. https://aclanthology.org/2020.acl-main.372/
+
+[6] Livingstone, S. R. & Russo, F. A. (2018). “The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS).” PLOS ONE, 13(5), e0196391. https://doi.org/10.1371/journal.pone.0196391
+
+[7] Cao, H. et al. (2014). “CREMA-D: Crowd-sourced Emotional Multimodal Actors Dataset.” IEEE Transactions on Affective Computing, 5(4), 377–390. https://doi.org/10.1109/TAFFC.2014.2336244
+Open full text: https://pmc.ncbi.nlm.nih.gov/articles/PMC4313618/
+
+[8] Busso, C. et al. (2008). “IEMOCAP: Interactive Emotional Dyadic Motion Capture Database.” Language Resources and Evaluation, 42, 335–359. https://sail.usc.edu/iemocap/Busso_2008_iemocap.pdf
+
+[9] Baevski, A. et al. (2020). “wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations.” NeurIPS 2020. https://papers.nips.cc/paper/2020/hash/92d1e1eb1cd6f9fba3227870bb6d7f07-Abstract.html
+
+[10] Vaswani, A. et al. (2017). “Attention Is All You Need.” NeurIPS 2017. https://papers.nips.cc/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html
+
+[11] Schachter, S. & Singer, J. E. (1962). “Cognitive, Social, and Physiological Determinants of Emotional State.” Psychological Review, 69(5), 379–399. https://doi.org/10.1037/h0046234
+
+[12] Barrett, L. F. et al. (2019). “Emotional Expressions Reconsidered: Challenges to Inferring Emotion From Human Facial Movements.” Psychological Science in the Public Interest, 20(1), 1–68. https://doi.org/10.1177/1529100619832930
+
+[13] Lewis, P. et al. (2020). “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.” NeurIPS 2020. https://papers.nips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html
+
+[14] Cross-Encoder model card: nli-deberta-v3-base, three-way contradiction/entailment/neutral classification. https://huggingface.co/cross-encoder/nli-deberta-v3-base
+
+[15] Microsoft Research. “DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing.” https://arxiv.org/abs/2111.09543
+
+[16] NIST. Artificial Intelligence Risk Management Framework (AI RMF 1.0). https://doi.org/10.6028/NIST.AI.100-1
+
+[17] “Speech Emotion Recognition in Conversations Using Artificial Intelligence: A Systematic Review and Meta-analysis” (2025). Artificial Intelligence Review. https://doi.org/10.1007/s10462-025-11197-8
+
+[18] “Performance Gaps in Acted and Naturalistic Speech: Insights from Speech Emotion Recognition Strategies on Customer Service Calls” (2025), RANLP. https://aclanthology.org/2025.ranlp-1.61/
+
+[19] EMOVOME research dataset: “Emotional Voice Messages (EMOVOME) database: emotion recognition in spontaneous voice messages.” https://arxiv.org/abs/2402.17496
+
+END OF KNOWLEDGE FILE

@@ -13,7 +13,7 @@ numpy
 scikit-learn
 sentence-transformers
 faiss-cpu
-edge-tts
+edge-tts>=7.3.0
 fastapi
 uvicorn[standard]
 python-multipart

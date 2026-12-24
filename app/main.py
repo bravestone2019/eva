@@ -1,10 +1,12 @@
 import argparse
 
+from app.config import NLI_REVISION_SUPPORT_THRESHOLD
+
 from models.model_manager import (
     model_manager
 )
 
-from engines.audio_engine import (
+from engines.audio_engine import (  
     AudioEngine
 )
 
@@ -26,6 +28,14 @@ from engines.llm_engine import (
 
 from engines.rag_engine import (
     RAGEngine
+)
+
+from engines.nli_engine import (
+    NLIEngine
+)
+
+from engines.safety_engine import (
+    SafetyEngine
 )
 
 from engines.tts_engine import (
@@ -68,6 +78,8 @@ class EVA:
 
         self.affect_engine = AffectEngine()
 
+        self.safety_engine = SafetyEngine()
+
         self.memory_engine = (
             MemoryEngine()
         )
@@ -82,6 +94,9 @@ class EVA:
             RAGEngine()
         )
 
+        # Loads the DeBERTa NLI weights lazily, only when evidence is present.
+        self.nli_engine = NLIEngine()
+
         self.tts_engine = (
             TTSEngine()
         )
@@ -89,6 +104,119 @@ class EVA:
         print()
         print("EVA V5 READY")
         print("=" * 60)
+
+    def generate_response(
+        self,
+        user_message,
+        conversation_history,
+        retrieved,
+        rag_context,
+        response_style="standard",
+    ):
+        """Apply safety checks, generate a reply, then run NLI review."""
+        input_safety = self.safety_engine.check_user_request(user_message)
+        if input_safety["action"] != "allow":
+            response = self.safety_engine.safe_response(input_safety["category"])
+            return response, self._safety_handled_verification(
+                stage="input",
+                action=input_safety["action"],
+                category=input_safety["category"],
+            )
+
+        response = self.llm_engine.generate(
+            user_message=user_message,
+            conversation_history=conversation_history,
+            rag_context=rag_context,
+            response_style=response_style,
+        )
+        output_safety = self.safety_engine.check_assistant_response(response)
+        if not output_safety["safe"]:
+            response = self.safety_engine.safe_response(output_safety["category"])
+            return response, self._safety_handled_verification(
+                stage="output",
+                action="replaced",
+                category=output_safety["category"],
+            )
+
+        verification = self.nli_engine.check(
+            response,
+            retrieved=retrieved,
+            history=conversation_history,
+        )
+        verification["safety"] = {"status": "passed"}
+        low_document_support = (
+            bool(retrieved)
+            and verification.get("support_ratio") is not None
+            and verification["support_ratio"] < NLI_REVISION_SUPPORT_THRESHOLD
+        )
+        if (
+            verification.get("status") != "potential_conflict"
+            and not low_document_support
+        ):
+            verification["revision_attempted"] = False
+            return response, verification
+
+        revised = self.llm_engine.revise(
+            user_message=user_message,
+            draft=response,
+            verification=verification,
+            conversation_history=conversation_history,
+            rag_context=rag_context,
+            response_style=response_style,
+        )
+        if not revised.strip():
+            verification["revision_attempted"] = True
+            verification["revision_status"] = "failed"
+            return response, verification
+
+        revised_safety = self.safety_engine.check_assistant_response(revised)
+        if not revised_safety["safe"]:
+            safe_response = self.safety_engine.safe_response(revised_safety["category"])
+            return safe_response, self._safety_handled_verification(
+                stage="revised_output",
+                action="replaced",
+                category=revised_safety["category"],
+            )
+
+        revised_verification = self.nli_engine.check(
+            revised,
+            retrieved=retrieved,
+            history=conversation_history,
+        )
+        revised_verification["safety"] = {"status": "passed"}
+        revised_verification["revision_attempted"] = True
+        revised_verification["revision_status"] = (
+            "still_flagged"
+            if revised_verification.get("status") == "potential_conflict"
+            else "completed"
+        )
+        revised_verification["revision_reason"] = (
+            "potential_conflict"
+            if verification.get("status") == "potential_conflict"
+            else "low_document_support"
+        )
+        return revised, revised_verification
+
+    @staticmethod
+    def _safety_handled_verification(stage, action, category):
+        """Keep the API response shape while recording a safety intervention."""
+        return {
+            "status": "not_checked",
+            "verdict": "not_checked",
+            "message": "NLI was skipped because the safety layer handled this reply.",
+            "claims_checked": 0,
+            "supported_claims": 0,
+            "support_ratio": None,
+            "verdict_counts": {"entailment": 0, "contradiction": 0, "neutral": 0},
+            "contradictions": [],
+            "unsupported_claims": [],
+            "safety": {
+                "status": "handled",
+                "stage": stage,
+                "action": action,
+                "category": category,
+            },
+        }
 
     def process_voice(
         self,
@@ -209,24 +337,18 @@ class EVA:
         # 8. LLM
         # ====================================================
 
-        response = (
-            self.llm_engine.generate(
-
-                user_message=text,
-
-                conversation_history=
-                history,
-
-                rag_context=
-                rag_context,
-
-                response_style=(
-                    affect_result["response_style"]
-                    if adapt_emotion
-                    else "standard"
-                )
-            )
+        response, verification = self.generate_response(
+            user_message=text,
+            conversation_history=history,
+            retrieved=retrieved,
+            rag_context=rag_context,
+            response_style=(
+                affect_result["response_style"]
+                if adapt_emotion
+                else "standard"
+            ),
         )
+        verification["retrieval"] = RAGEngine.describe_retrieval(retrieved)
 
         # ====================================================
         # 9. MEMORY UPDATE
@@ -247,7 +369,10 @@ class EVA:
             affect_result,
 
             "response":
-            response
+            response,
+
+            "verification":
+            verification
         }
 
 

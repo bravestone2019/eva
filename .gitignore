@@ -248,3 +248,15 @@ hf_cache/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Frontend dependencies are reproducible from frontend/package-lock.json.
+frontend/node_modules/
+frontend/dist/
+
+.eva_pptx_build/
+capstone_qa/
+pdf_preview/
+presentation_output/
+/update_capstone_eva.py
+/capstone_qa_sheets.py
+/build_crime_preview.mjs

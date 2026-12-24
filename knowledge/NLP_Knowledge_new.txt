@@ -1,0 +1,139 @@
+NATURAL LANGUAGE PROCESSING (NLP)
+================================
+
+OVERVIEW
+--------
+Natural Language Processing (NLP) is a field of artificial intelligence and computer science concerned with enabling computers to process, analyze, search, and generate human language. Human language includes written text and spoken language. NLP combines ideas from computing, linguistics, statistics, and machine learning.
+
+NLP is used in search engines, speech recognition, translation, virtual assistants, text classification, summarization, document analysis, and conversational systems. A computer can perform these tasks by learning patterns from data, but this does not mean it understands language exactly as a person does. NLP systems can misread context, miss implied meaning, and generate inaccurate or unsupported statements.
+
+NLP AND RELATED CONCEPTS
+------------------------
+Artificial Intelligence (AI): A broad area of computing that develops systems able to perform tasks associated with capabilities such as learning, perception, decision-making, and language processing.
+
+Machine Learning (ML): Methods that allow a computer to learn patterns from examples rather than relying only on manually written rules.
+
+Deep Learning: Machine learning that uses neural networks with multiple layers to learn complex patterns from data.
+
+Natural Language Understanding (NLU): Language tasks that identify or classify information in text, such as intent, entities, or relationships. It is often considered a part of NLP.
+
+Natural Language Generation (NLG): Producing natural-language text, for example, writing an answer to a user's question.
+
+Automatic Speech Recognition (ASR) or Speech-to-Text (STT): Converting speech audio into written text. ASR uses audio signals and language patterns, so it is related to both speech processing and NLP.
+
+Token: A unit of text processed by a model. A token may be a whole word, part of a word, punctuation, or another symbol. A token is not necessarily the same as a word.
+
+Tokenization: Splitting text into tokens so a model can process it.
+
+Embedding: A numerical representation of text. Some models place texts with related meanings near one another in this numerical space.
+
+Transformer: A neural-network architecture that uses attention to process relationships among tokens. It is the foundation of many current language models.
+
+Large Language Model (LLM): A language model trained on large collections of text to predict and generate language. LLMs can answer questions, summarize, translate, and follow instructions, but may hallucinate or state incorrect information confidently.
+
+Information Retrieval: Searching a collection of documents to identify material relevant to a query. Keyword-based methods such as TF-IDF rely strongly on the terms in a query and document. Embedding-based retrieval can identify some related meanings even when the words differ.
+
+Retrieval-Augmented Generation (RAG): A design that retrieves passages from a knowledge collection and provides them to a language model as context for answering. RAG can help an answer use the supplied material, but it cannot guarantee that the right passage was retrieved or that the model interpreted it correctly.
+
+Natural Language Inference (NLI): A specific NLP task that compares two text passages. It estimates whether the second passage is supported by the first (entailment), conflicts with it (contradiction), or is not determined by it (neutral). NLP is the broad field; NLI is one task within that field.
+
+HISTORY OF NLP: SELECTED MILESTONES
+-----------------------------------
+The history of NLP spans many decades. These are selected milestones, not a complete history.
+
+1950 — Alan Turing published “Computing Machinery and Intelligence” in the journal Mind. The paper introduced the imitation game as a way to discuss machine communication and intelligence. It influenced later discussion of language-based interaction with computers.
+
+1954 — The Georgetown-IBM machine-translation demonstration showed a computer translating a limited set of Russian sentences into English. It was an important early demonstration, but it used restricted vocabulary and grammar rather than unrestricted everyday language.
+
+1960s — Rule-based language programs were a major approach. Joseph Weizenbaum's ELIZA, described in 1966, used patterns and scripted rules to produce conversational text. It could create an impression of dialogue without broad world knowledge or human understanding.
+
+1970s–1980s — Researchers developed rule-based and knowledge-based language systems, encoding grammar and domain knowledge by hand. These could work in limited areas but were difficult to extend to all the ways people communicate.
+
+1980s–1990s — Statistical NLP grew in importance. Instead of writing every rule manually, researchers used text collections and probabilities to learn language patterns. N-gram language models and statistical machine translation became widely studied approaches.
+
+2000s — Larger datasets and improved computing made data-driven machine-learning methods more practical for tasks such as classification, translation, tagging, and parsing.
+
+2010s — Neural networks and learned word representations improved many language tasks. In 2017, the paper “Attention Is All You Need” introduced the Transformer architecture, which uses attention as its central way of modeling relationships between tokens.
+
+2018 onward — Transformer models such as BERT demonstrated strong results on several language-understanding benchmarks after pretraining on large text collections. Later language models became larger and more capable at generating text and following instructions.
+
+2020s — Generative language models and conversational assistants became widely available. Current systems may combine language models with speech recognition, document retrieval, tools, and multimodal inputs. Their fluency has improved, but they still need evaluation and can make mistakes.
+
+COMMON NLP TASKS
+----------------
+Text classification: Assigning a category to text, such as a topic or spam label.
+
+Sentiment analysis: Estimating whether text expresses a positive, negative, or neutral opinion. Sentiment is not the same as a person's complete emotional state.
+
+Emotion-cue estimation: Predicting possible emotional cues from text or speech. Estimates can be affected by context, language, culture, speaking style, recording quality, and model training data.
+
+Named Entity Recognition (NER): Finding names and assigning types, such as person, organization, place, date, or product.
+
+Intent classification: Predicting what a user wants to do, such as asking a question, requesting a summary, or starting a conversation.
+
+Machine translation: Converting text from one language to another.
+
+Summarization: Producing a shorter version of a text while preserving its important information.
+
+Question answering: Producing an answer to a question, using general model knowledge, supplied documents, or both.
+
+Dialogue processing: Using prior turns in a conversation to interpret a new message and respond in context.
+
+HOW A LANGUAGE ASSISTANT USES NLP
+---------------------------------
+A simple text-assistant pipeline can:
+1. Receive a user's message.
+2. Prepare or tokenize the text as required by the model.
+3. Search for useful context when documents are available.
+4. Give the request and selected context to a language model.
+5. Generate a reply.
+6. Optionally compare the reply with evidence.
+7. Display the reply or convert it to speech.
+
+A voice assistant adds audio processing. It captures audio, detects speech, transcribes the recording, and passes the transcript into the language pipeline. Recognition errors can affect every later step, so checking the transcript can help diagnose an incorrect answer.
+
+NLP IN EVA
+----------
+EVA is a voice-first assistant that connects several language and speech components:
+
+- Whisper large-v3-turbo converts spoken audio into text.
+- A GoEmotions-based text classifier estimates broad affect cues from text.
+- A wav2vec2 audio classifier estimates broad affect cues from speech.
+- Qwen2.5-3B-Instruct or SmolLM2 generates replies, depending on the configured hardware path.
+- EVA's local RAG component splits private .txt and .md files into text chunks and ranks candidate passages with TF-IDF before sending them to the language model.
+- EVA's NLI component uses cross-encoder/nli-deberta-v3-base to compare selected reply sentences with retrieved passages and recent conversation. A likely contradiction or low support from retrieved documents can prompt the language model to revise its answer once, followed by another NLI check.
+- Text-to-speech converts the final reply into spoken audio.
+
+These parts have different roles. Whisper transcribes speech. Affect classifiers estimate cues. TF-IDF retrieves candidate passages. Qwen or SmolLM writes the response. NLI estimates the relationship between pairs of passages; it can flag a possible conflict, but it does not independently correct or fact-check an answer. The language model performs the revision when EVA asks it to.
+
+LIMITATIONS AND RESPONSIBLE USE
+-------------------------------
+- Fluent text can still be false, incomplete, or unsupported.
+- RAG is limited by the quality of the documents and the passages retrieved.
+- TF-IDF relies on term overlap and may miss relevant passages with different wording.
+- NLI can miss subtle contradictions or flag compatible statements incorrectly. Its scores are estimates, not proof.
+- Emotion classifiers infer patterns; they do not know a user's internal state.
+- Speech recognition can be affected by background noise, accents, microphone quality, language, and overlapping speakers.
+- Models can reproduce bias or gaps in their training data.
+- Sensitive information should only be put in knowledge files when the user understands where the files are stored and who can access them.
+- For important medical, legal, financial, or safety decisions, verify answers with a suitable qualified source.
+
+REFERENCES
+----------
+Alan M. Turing, “Computing Machinery and Intelligence,” Mind, 1950:
+https://doi.org/10.1093/mind/LIX.236.433
+
+IBM History, “Machine-aided translation” (Georgetown-IBM demonstration, 1954):
+https://www.ibm.com/history/machine-aided-translation
+
+Joseph Weizenbaum, “ELIZA—A Computer Program for the Study of Natural Language Communication Between Man and Machine,” Communications of the ACM, 1966:
+https://doi.org/10.1145/365153.365168
+
+Ashish Vaswani et al., “Attention Is All You Need,” 2017:
+https://arxiv.org/abs/1706.03762
+
+Jacob Devlin et al., “BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding,” 2018:
+https://arxiv.org/abs/1810.04805
+
+EVA NLI model card:
+https://huggingface.co/cross-encoder/nli-deberta-v3-base

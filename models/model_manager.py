@@ -220,7 +220,8 @@ class ModelManager:
 
         self.load_llm()
 
-        self.load_whisper()
+        if self.whisper_model is None:
+            self.load_whisper()
 
         # WavLM is only needed by the experimental EmotionEngine, which has no
         # trained checkpoint in this repository. Avoid downloading/loading it
